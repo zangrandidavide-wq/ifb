@@ -11,7 +11,7 @@
 //                     under14, under16, under18, under20,
 //                     master35, master45, master55
 //
-// Più tornei nello stesso giorno e nella stessa sede (es. 6 dicembre)? Una riga per ciascuno,
+// Più tornei nello stesso giorno e nella stessa sede? Una riga per ciascuno,
 // con le sue coppie: la pagina li unisce in un'unica giornata.
 //
 // Le date passate si spostano da sole nell'archivio: non serve cancellarle.
@@ -22,9 +22,6 @@ window.TORNEI_FEDERALI = [
     { data: '2026-11-15', sede: 'basiglio', coppie: '16+9', campi: 6, cat: { bronze: 'FM', master35: 'F', master45: 'M' } },
     { data: '2026-11-29', sede: 'basiglio', coppie: '16+9', campi: 6, cat: { beginner: 'FM', silver: 'F', gold: 'FM' } },
     { data: '2026-12-05', sede: 'basiglio', coppie: '12', campi: 6, cat: { bronze: 'FM', gold: 'FM' } },
-    // 6 dicembre: due tornei nella stessa giornata
-    { data: '2026-12-06', sede: 'basiglio', coppie: '16', campi: 6, cat: { beginner: 'FM', bronze: 'FM' } },
-    { data: '2026-12-06', sede: 'basiglio', coppie: '12', campi: 6, cat: { silver: 'FM' } },
     { data: '2026-12-12', sede: 'pero', coppie: '9+9', campi: 2, cat: { silver: 'F' } },
     { data: '2026-12-20', sede: 'basiglio', coppie: '12', campi: 6, cat: { beginner: 'FM', bronze: 'FM' } },
     { data: '2027-01-06', sede: 'basiglio', coppie: '12', campi: 6, cat: { bronze: 'F', silver: 'FM' } },
