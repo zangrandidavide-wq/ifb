@@ -32,10 +32,12 @@ const SEDI = [
     { label: 'Corsico', href: 'sedi.html#corsico' },
 ];
 
-// Corsi: i corsi della stagione e i personal del weekend con James
+// Corsi: i corsi della stagione, i personal del weekend con James e (su mobile) la prova gratuita.
+// cta: riquadro viola pieno; un href esterno si apre in una nuova scheda.
 const CORSI = [
     { label: 'Corsi e prezzi', href: 'IFB_corsi.html', icon: 'sports_volleyball', desc: 'Corsi per livello e listino' },
     { label: 'Personal con James', href: 'personal.html', icon: 'event_available', desc: 'Allenamenti nel weekend', accent: true },
+    { label: 'Prova gratuita', href: PROVA_GRATUITA_URL, icon: 'sports_volleyball', desc: 'Prenota la tua prima lezione di beach volley', cta: true, track: 'cta_prova_gratuita' },
 ];
 
 // Eventi: più pagine distinte. Su desktop sono una tendina, su mobile un piccolo menu sopra la tab bar.
@@ -61,22 +63,22 @@ const DESKTOP_LINKS = [
     { label: 'Personal con James', short: 'Personal', href: 'personal.html', icon: 'event_available', accent: true },
     { label: 'Sedi', href: 'sedi.html', children: SEDI },
     { label: 'Staff', href: 'coaches.html', children: STAFF },
-    { label: 'Divise', href: 'divise.html', badge: true },
-    { label: 'Tornei ed Eventi', href: 'tornei.html', children: EVENTI, highlight: true },
+    { label: 'Shop', href: 'divise.html', icon: 'shopping_bag', featured: true },
+    { label: 'Tornei ed Eventi', href: 'tornei.html', children: EVENTI },
 ];
 
-// Tab bar mobile: le 4 destinazioni più frequenti + "Altro". Al centro la CTA.
+// Tab bar mobile: le 4 destinazioni più frequenti + "Altro". Al centro, rialzato, lo Shop
+// (la prova gratuita è nel menu Corsi).
 const MOBILE_TABS = [
     { label: 'Home', href: './', icon: 'home' },
     { label: 'Corsi', icon: 'sports_volleyball', children: CORSI, accent: true },
-    { cta: true },
+    { label: 'Shop', href: 'divise.html', icon: 'shopping_bag', center: true },
     { label: 'Eventi', icon: 'emoji_events', children: EVENTI },
     { more: true },
 ];
 
-// Foglio "Altro" su mobile (Divise e FAQ in alto, affiancate)
+// Foglio "Altro" su mobile. featured: riquadro scuro a tutta larghezza, in cima (oggi nessuno: lo Shop è al centro della tab bar)
 const MOBILE_SHEET = [
-    { label: 'Divise', href: 'divise.html', icon: 'checkroom', badge: 'Nuovo' },
     { label: 'FAQ', href: 'faq.html', icon: 'help' },
     { label: 'Sedi', href: 'sedi.html', icon: 'location_on', children: SEDI, wide: true },
     { label: 'Staff', href: 'coaches.html', icon: 'groups', children: STAFF.slice(1), wide: true },
@@ -105,8 +107,13 @@ function socialLinks() {
 function renderDesktopLinks(b, page) {
     return DESKTOP_LINKS.map((link) => {
         const active = isActive(link, page);
-        // highlight: voce in evidenza (pillola dorata), un gradino sotto la CTA viola
-        const cls = link.accent
+        // featured: la voce più in vista dopo la CTA (pillola scura con icona dorata, es. Shop)
+        // highlight: voce in evidenza (pillola dorata), un gradino sotto
+        const cls = link.featured
+            ? `relative inline-flex items-center gap-1.5 pl-2 pr-3 xl:pl-3 xl:pr-4 py-2 rounded-full text-sm font-extrabold whitespace-nowrap transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/40 text-white ${active
+                ? 'bg-primary ring-2 ring-secondary'
+                : 'bg-background-dark dark:bg-primary hover:bg-primary'}`
+            : link.accent
             ? `relative inline-flex items-center gap-1 pl-1.5 pr-2 xl:pl-2.5 xl:pr-3 py-2 rounded-full text-sm font-extrabold whitespace-nowrap ring-1 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#ff4fa3]/40 ${active
                 ? 'text-[#c2185b] bg-[#ff4fa3]/25 ring-[#ff4fa3]'
                 : 'text-gray-900 dark:text-white bg-[#ff4fa3]/15 ring-[#ff4fa3]/60 hover:bg-[#ff4fa3]/25 hover:ring-[#ff4fa3]'}`
@@ -117,7 +124,9 @@ function renderDesktopLinks(b, page) {
             : `relative inline-flex items-center gap-1 px-2 xl:px-3 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-200 ease-out ${active
                 ? 'text-primary bg-primary/10'
                 : 'text-gray-700 dark:text-gray-200 hover:text-primary hover:bg-primary/5'}`;
-        const lead = link.highlight
+        const lead = link.featured
+            ? `<span class="material-symbols-outlined text-base xl:text-lg text-secondary" style="font-variation-settings:'FILL' 1" aria-hidden="true">${link.icon}</span>`
+            : link.highlight
             ? `<span class="material-symbols-outlined text-base xl:text-lg text-amber-500" style="font-variation-settings:'FILL' 1" aria-hidden="true">emoji_events</span>`
             : link.accent
             ? `<span class="material-symbols-outlined text-base xl:text-lg text-[#ff4fa3]" style="font-variation-settings:'FILL' 1" aria-hidden="true">${link.icon}</span>`
@@ -168,15 +177,16 @@ function renderDesktopLinks(b, page) {
 function renderMobileTabs(b, page) {
     const sheetPages = MOBILE_SHEET.flatMap((i) => [i.href, ...(i.children || []).map((c) => c.href.split('#')[0])]);
     return MOBILE_TABS.map((tab, i) => {
-        if (tab.cta) {
+        if (tab.center) {
+            const active = tab.href === page;
             return `
                 <li class="flex justify-center">
-                    <a href="${PROVA_GRATUITA_URL}" target="_blank" rel="noopener noreferrer" data-track="cta_prova_gratuita" data-track-pos="tabbar"
-                       class="-mt-6 flex flex-col items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-                        <span class="w-14 h-14 rounded-full bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/40 ring-4 ring-white dark:ring-background-dark active:scale-95 transition-transform">
-                            <span class="material-symbols-outlined text-[28px]" aria-hidden="true">sports_volleyball</span>
+                    <a href="${b}${tab.href}" ${active ? 'aria-current="page"' : ''}
+                       class="-mt-6 flex flex-col items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-900 dark:text-white">
+                        <span class="w-14 h-14 rounded-full ${active ? 'bg-primary' : 'bg-background-dark dark:bg-primary'} text-secondary flex items-center justify-center shadow-lg shadow-primary/40 ring-4 ${active ? 'ring-secondary' : 'ring-white dark:ring-background-dark'} active:scale-95 transition-transform">
+                            <span class="material-symbols-outlined text-[28px]" style="font-variation-settings:'FILL' 1" aria-hidden="true">${tab.icon}</span>
                         </span>
-                        Prova
+                        ${tab.label}
                     </a>
                 </li>`;
         }
@@ -227,14 +237,19 @@ function renderMobileChooser(b, page) {
         // Centro della colonna della voce nella tab bar: lì punta la freccetta
         const x = `${(i + 0.5) * (100 / MOBILE_TABS.length)}%`;
         const tiles = tab.children.map((c, j, tutte) => {
-            const active = c.href === page;
+            let active = c.href === page;
             // Numero dispari di voci: l'ultima occupa tutta la riga
             const largo = tutte.length % 2 === 1 && j === tutte.length - 1;
-            const bordo = active ? 'bg-primary text-white border-primary' : c.accent ? 'bg-[#ff4fa3]/10 border-[#ff4fa3]/50' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700';
-            const tondo = active ? 'bg-white/20 text-white' : c.accent ? 'bg-[#ff4fa3] text-white' : 'bg-primary/10 text-primary';
+            const pieno = active || c.cta;
+            const bordo = pieno ? 'bg-primary text-white border-primary shadow-lg shadow-primary/30' : c.accent ? 'bg-[#ff4fa3]/10 border-[#ff4fa3]/50' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700';
+            const tondo = pieno ? 'bg-white/20 text-white' : c.accent ? 'bg-[#ff4fa3] text-white' : 'bg-primary/10 text-primary';
+            const esterno = /^https?:/.test(c.href);
+            const dest = esterno ? `${c.href}" target="_blank" rel="noopener noreferrer` : `${b}${c.href}`;
+            const track = c.track ? ` data-track="${c.track}" data-track-pos="chooser"` : '';
+            active = pieno; // testo bianco anche per la CTA
             return `
             <li class="${largo ? 'col-span-2' : ''}">
-                <a href="${b}${c.href}" ${active ? 'aria-current="page"' : ''}
+                <a href="${dest}"${track} ${c.href === page ? 'aria-current="page"' : ''}
                    class="chooser-link relative flex h-full flex-col rounded-3xl border p-4 active:scale-[.97] transition-transform ${bordo}">
                     ${c.accent && !active ? '<span class="absolute top-3 right-3 bg-[#ff4fa3] text-white text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">Novità</span>' : ''}
                     <span class="w-10 h-10 rounded-full ${tondo} flex items-center justify-center mb-3">
@@ -258,10 +273,22 @@ function renderMobileChooser(b, page) {
 
 function renderMobileSheet(b, page) {
     // Le voci semplici vanno a coppie: se l'ultima resta da sola occupa tutta la riga
-    const semplici = MOBILE_SHEET.filter((i) => !i.children);
+    const semplici = MOBILE_SHEET.filter((i) => !i.children && !i.featured);
     const tiles = MOBILE_SHEET.map((item) => {
         const active = item.href === page;
         const largo = semplici.length % 2 === 1 && item === semplici[semplici.length - 1];
+        if (item.featured) {
+            return `
+            <li class="col-span-2 rounded-3xl p-4 bg-background-dark text-white ${active ? 'ring-2 ring-secondary' : ''}">
+                <a href="${b}${item.href}" class="sheet-link flex items-center gap-4" ${active ? 'aria-current="page"' : ''}>
+                    <span class="w-12 h-12 shrink-0 rounded-full bg-secondary text-gray-900 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1" aria-hidden="true">${item.icon}</span>
+                    </span>
+                    <span class="flex-1 block font-black uppercase tracking-tight text-xl leading-none">${item.label}</span>
+                    ${item.badge ? `<span class="bg-secondary text-gray-900 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full">${item.badge}</span>` : ''}
+                </a>
+            </li>`;
+        }
         const base = `${largo ? 'col-span-2 ' : ''}rounded-3xl border p-4 ${active ? 'bg-primary/10 border-primary/30' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700'}`;
         const head = `
             <span class="w-10 h-10 rounded-full ${active ? 'bg-primary text-white' : 'bg-primary/10 text-primary'} flex items-center justify-center mb-3">

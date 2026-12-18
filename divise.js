@@ -14,7 +14,9 @@ const ARTICOLI = new Map(D.articoli.map((a) => [a.id, a]));
 const CHIAVE = 'ifb-divise-richiesta';
 
 const euro = (n) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 });
-const foto = (n, w) => `divise/div-${String(n).padStart(2, '0')}-${w}.webp`;
+// Foto: un numero è una DIV_xx (due misure, 640 e 1100 px); un nome è un file in divise/ (una misura sola)
+const foto = (n, w) => (typeof n === 'string' ? `divise/${n}` : `divise/div-${String(n).padStart(2, '0')}-${w}.webp`);
+const srcset = (n) => (typeof n === 'string' ? '' : `${foto(n, 640)} 640w, ${foto(n, 1100)} 1100w`);
 
 // ─── Stato della richiesta ────────────────────────────────────────────────
 function carica() {
@@ -80,7 +82,7 @@ function card(a) {
         : '';
     // Senza foto (es. la personalizzazione): un riquadro con una scritta d'esempio al posto della foto
     const media = f.length
-        ? `<img src="${foto(f[0], 640)}" srcset="${foto(f[0], 640)} 640w, ${foto(f[0], 1100)} 1100w" sizes="(min-width:1024px) 30vw, (min-width:640px) 45vw, 92vw"
+        ? `<img src="${foto(f[0], 640)}" srcset="${srcset(f[0])}" sizes="(min-width:1024px) 30vw, (min-width:640px) 45vw, 92vw"
                  alt="${esc(a.nome)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" />${dots}`
         : `<div class="dv-nome absolute inset-0 flex flex-col items-center justify-center text-center p-8" aria-hidden="true">
                 <span class="font-poster text-[4.5rem] leading-[0.95] text-white">Il tuo</span>
@@ -141,7 +143,7 @@ catalogo.addEventListener('click', (ev) => {
         const n = a.foto[+b.dataset.foto];
         const img = art.querySelector('img');
         img.src = foto(n, 640);
-        img.srcset = `${foto(n, 640)} 640w, ${foto(n, 1100)} 1100w`;
+        img.srcset = srcset(n);
         art.querySelectorAll('.dv-dot').forEach((d) => d.toggleAttribute('aria-current', d === b));
     }
 });

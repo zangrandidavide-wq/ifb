@@ -16,6 +16,7 @@
 //      prezzoPieno  facoltativo: prezzo prima dello sconto, mostrato barrato
 //      foto         numeri delle foto DIV_xx: la prima è la copertina
 //                   (le versioni leggere sono in divise/div-xx-640.webp e div-xx-1100.webp).
+//                   Si può mettere anche il nome di un file nella cartella divise/, es. 'personalizzazione.webp'.
 //                   Lista vuota = scheda senza foto, solo testo (es. la personalizzazione).
 //      unita        facoltativo: come si chiama una unità nel riepilogo (es. "scritta")
 //      dettagli     facoltativo: cosa dire a Mulan in chat oltre alla taglia (es. "il nome da stampare")
@@ -101,7 +102,7 @@ window.DIVISE = {
             categoria: 'personalizzazione',
             descrizione: 'Stampiamo sul capo il tuo nome o quello di chi lo riceverà: 1 € per ogni scritta. Aggiungi una scritta per ogni capo da personalizzare.',
             prezzo: 1,
-            foto: [],
+            foto: ['personalizzazione.webp'],
             unita: 'scritta',
             dettagli: 'le scritte da stampare',
         },
