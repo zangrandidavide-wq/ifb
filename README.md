@@ -45,6 +45,10 @@ npm run build:css
 
 Finché non lo fai, l'icona nuova compare come testo (es. "calendar_month").
 
+`build:icone` aggiunge anche ai font, nei file `fonts/material-*.css`, un `?v=...` che cambia
+quando cambia il font: i font restano in cache per mesi, e senza un indirizzo nuovo chi ha già
+visitato il sito (e la CDN) continuerebbe a vedere il font vecchio, senza le icone nuove.
+
 ### Immagini
 
 Le foto più pesanti hanno versioni WebP ridimensionate (`pero-800.webp`, `pero-1400.webp`,

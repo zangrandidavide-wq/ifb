@@ -8,6 +8,7 @@ Uso (serve Python 3 e: pip install fonttools brotli):
     npm run build:icone
 """
 import glob
+import hashlib
 import io
 import json
 import os
@@ -115,7 +116,27 @@ def main():
 
     with open(os.path.join(ROOT, 'build', 'icone.json'), 'w') as f:
         json.dump(report, f, indent=0)
+    versiona_css()
     print('Fatto. Ora lancia "npm run build:css" e committa i file in fonts/ e build/icone.json.')
+
+
+def versiona_css():
+    """Aggiunge ai font delle icone, nei file fonts/*.css, un "?v=" che cambia quando cambia il font.
+
+    I font sono serviti con una cache lunga (anche un anno): senza un indirizzo nuovo, chi ha già
+    visitato il sito (e la CDN) continuerebbe a usare il font vecchio, dove le icone nuove mancano.
+    """
+    for css_path in glob.glob(os.path.join(FONTS, 'material-*.css')):
+        css = open(css_path, encoding='utf-8').read()
+
+        def con_versione(m):
+            nome = m.group(1)
+            dati = open(os.path.join(FONTS, nome), 'rb').read()
+            return f'url({nome}?v={hashlib.sha1(dati).hexdigest()[:10]})'
+
+        nuovo = re.sub(r'url\(([\w.-]+\.woff2)(?:\?v=[\w]+)?\)', con_versione, css)
+        if nuovo != css:
+            open(css_path, 'w', encoding='utf-8', newline='').write(nuovo)
 
 
 if __name__ == '__main__':

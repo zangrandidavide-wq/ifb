@@ -20,6 +20,11 @@ const ICON_INSTAGRAM = '<path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4
 const ICON_WHATSAPP = '<path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.89 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.743-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/>';
 const ICON_FACEBOOK = '<path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>';
 
+// Icona dello Shop (borsa piena): disegnata qui, non presa dal font delle icone, così è identica
+// su desktop e mobile in ogni pagina (alcune pagine usano una variante del font senza icone "piene").
+const ICON_SHOP = '<path d="M8 7V6a4 4 0 0 1 8 0v1h2.5a1 1 0 0 1 1 .92l1 12A2 2 0 0 1 18.5 22h-13a2 2 0 0 1-2-2.08l1-12A1 1 0 0 1 5.5 7H8Zm2 0h4V6a2 2 0 1 0-4 0v1Z"/>';
+const shopSvg = (cls) => `<svg class="${cls} fill-current" viewBox="0 0 24 24" aria-hidden="true">${ICON_SHOP}</svg>`;
+
 const SOCIALS = [
     { label: 'Instagram', href: 'https://www.instagram.com/ifollowbv?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==', icon: ICON_INSTAGRAM, style: 'background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);', cls: '' },
     { label: 'WhatsApp', href: WHATSAPP_URL, icon: ICON_WHATSAPP, style: '', cls: 'bg-[#25D366]' },
@@ -63,7 +68,7 @@ const DESKTOP_LINKS = [
     { label: 'Personal con James', short: 'Personal', href: 'personal.html', icon: 'event_available', accent: true },
     { label: 'Sedi', href: 'sedi.html', children: SEDI },
     { label: 'Staff', href: 'coaches.html', children: STAFF },
-    { label: 'Shop', href: 'divise.html', icon: 'shopping_bag', featured: true },
+    { label: 'Shop', href: 'divise.html', featured: true },
     { label: 'Tornei ed Eventi', href: 'tornei.html', children: EVENTI },
 ];
 
@@ -72,7 +77,7 @@ const DESKTOP_LINKS = [
 const MOBILE_TABS = [
     { label: 'Home', href: './', icon: 'home' },
     { label: 'Corsi', icon: 'sports_volleyball', children: CORSI, accent: true },
-    { label: 'Shop', href: 'divise.html', icon: 'shopping_bag', center: true },
+    { label: 'Shop', href: 'divise.html', center: true },
     { label: 'Eventi', icon: 'emoji_events', children: EVENTI },
     { more: true },
 ];
@@ -125,7 +130,7 @@ function renderDesktopLinks(b, page) {
                 ? 'text-primary bg-primary/10'
                 : 'text-gray-700 dark:text-gray-200 hover:text-primary hover:bg-primary/5'}`;
         const lead = link.featured
-            ? `<span class="material-symbols-outlined text-base xl:text-lg text-secondary" style="font-variation-settings:'FILL' 1" aria-hidden="true">${link.icon}</span>`
+            ? shopSvg('w-4 h-4 xl:w-[1.125rem] xl:h-[1.125rem] text-secondary')
             : link.highlight
             ? `<span class="material-symbols-outlined text-base xl:text-lg text-amber-500" style="font-variation-settings:'FILL' 1" aria-hidden="true">emoji_events</span>`
             : link.accent
@@ -184,7 +189,7 @@ function renderMobileTabs(b, page) {
                     <a href="${b}${tab.href}" ${active ? 'aria-current="page"' : ''}
                        class="-mt-6 flex flex-col items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-900 dark:text-white">
                         <span class="w-14 h-14 rounded-full ${active ? 'bg-primary' : 'bg-background-dark dark:bg-primary'} text-secondary flex items-center justify-center shadow-lg shadow-primary/40 ring-4 ${active ? 'ring-secondary' : 'ring-white dark:ring-background-dark'} active:scale-95 transition-transform">
-                            <span class="material-symbols-outlined text-[28px]" style="font-variation-settings:'FILL' 1" aria-hidden="true">${tab.icon}</span>
+                            ${shopSvg('w-7 h-7')}
                         </span>
                         ${tab.label}
                     </a>
