@@ -14,10 +14,10 @@
 //      descrizione  una o due frasi
 //      prezzo       euro, numero intero o con decimali (null = "Prezzo su richiesta")
 //      prezzoPieno  facoltativo: prezzo prima dello sconto, mostrato barrato
-//      foto         numeri delle foto DIV_xx: la prima è la copertina
-//                   (le versioni leggere sono in divise/div-xx-640.webp e div-xx-1100.webp).
-//                   Si può mettere anche il nome di un file nella cartella divise/, es. 'personalizzazione.webp'.
-//                   Lista vuota = scheda senza foto, solo testo (es. la personalizzazione).
+//      foto         una sola foto per capo: il numero della foto DIV_xx
+//                   (le versioni leggere sono in divise/div-xx-640.webp e div-xx-1100.webp),
+//                   oppure il nome di un file nella cartella divise/, es. 'personalizzazione.webp'.
+//                   null = scheda senza foto, con una scritta al suo posto.
 //      unita        facoltativo: come si chiama una unità nel riepilogo (es. "scritta")
 //      dettagli     facoltativo: cosa dire a Mulan in chat oltre alla taglia (es. "il nome da stampare")
 //
@@ -45,7 +45,7 @@ window.DIVISE = {
             categoria: 'stripes',
             descrizione: 'Canotta e pantaloncini della stessa taglia, vestibilità unisex. Canotta con bordino nero per far risaltare i colori, pantaloncini con spacchetto laterale arrotondato che slancia la figura.',
             prezzo: 40,
-            foto: [15, 1, 12],
+            foto: 15,
         },
         {
             id: 'canotta-stripes',
@@ -53,7 +53,7 @@ window.DIVISE = {
             categoria: 'stripes',
             descrizione: 'Canotta con bordino nero per far risaltare i colori, vestibilità unisex.',
             prezzo: 20,
-            foto: [1, 12],
+            foto: 9,
         },
         {
             id: 'pantaloncini-stripes',
@@ -61,7 +61,7 @@ window.DIVISE = {
             categoria: 'stripes',
             descrizione: 'Con spacchetto laterale arrotondato che slancia la figura, vestibilità unisex.',
             prezzo: 25,
-            foto: [7, 9],
+            foto: 7,
         },
         {
             id: 'completo-magma',
@@ -69,7 +69,7 @@ window.DIVISE = {
             categoria: 'magma',
             descrizione: 'Canotta e pantaloncini della stessa taglia, vestibilità unisex. Canotta con bordino nero per far risaltare i colori, pantaloncini con spacchetto laterale arrotondato che slancia la figura.',
             prezzo: 40,
-            foto: [13, 16, 2],
+            foto: 13,
         },
         {
             id: 'canotta-magma',
@@ -77,7 +77,7 @@ window.DIVISE = {
             categoria: 'magma',
             descrizione: 'Canotta con bordino nero per far risaltare i colori, vestibilità unisex.',
             prezzo: 20,
-            foto: [16, 5],
+            foto: 5,
         },
         {
             id: 'pantaloncini-magma',
@@ -85,7 +85,7 @@ window.DIVISE = {
             categoria: 'magma',
             descrizione: 'Con spacchetto laterale arrotondato che slancia la figura, taglia unisex.',
             prezzo: 25,
-            foto: [14],
+            foto: 14,
         },
         {
             id: 'leggings-sculpt',
@@ -94,7 +94,7 @@ window.DIVISE = {
             descrizione: 'Modello Calzedonia Sculpt Scrunch nero, personalizzato in viola e bianco con "Don\'t touch, just follow". Vestibilità molto piccola.',
             prezzo: 30,
             prezzoPieno: 40,
-            foto: [6, 8, 11],
+            foto: 8,
         },
         {
             id: 'personalizzazione',
@@ -102,7 +102,7 @@ window.DIVISE = {
             categoria: 'personalizzazione',
             descrizione: 'Stampiamo sul capo il tuo nome o quello di chi lo riceverà: 1 € per ogni scritta. Aggiungi una scritta per ogni capo da personalizzare.',
             prezzo: 1,
-            foto: ['personalizzazione.webp'],
+            foto: 'personalizzazione.webp',
             unita: 'scritta',
             dettagli: 'le scritte da stampare',
         },
