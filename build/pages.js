@@ -89,6 +89,8 @@ module.exports = {
 
     'coaches': page({ ...BASE_COLORS }),
 
+    'divise': page({ ...BASE_COLORS, ...ACCENT }),
+
     'contatti': page({ ...BASE_COLORS, ...ACCENT, ...SAND }, {}, ['container-queries']),
 
     'faq': page({ ...BASE_COLORS, ...ACCENT, ...SAND }),
