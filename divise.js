@@ -10,7 +10,8 @@
 import { rpc, esc } from './tornei/config.js';
 
 const D = window.DIVISE;
-const ARTICOLI = new Map(D.articoli.map((a) => [a.id, a]));
+// "foto" è una sola foto; se arriva ancora una lista (dati di una versione precedente) si usa la prima
+const ARTICOLI = new Map(D.articoli.map((a) => [a.id, { ...a, foto: Array.isArray(a.foto) ? (a.foto[0] ?? null) : a.foto }]));
 const CHIAVE = 'ifb-divise-richiesta';
 
 const euro = (n) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 });
@@ -109,7 +110,7 @@ function disegnaCatalogo() {
                 <p class="text-gray-600 dark:text-gray-400 max-w-md md:text-right">${esc(c.testo || '')}</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
-                ${D.articoli.filter((a) => a.categoria === k).map(card).join('')}
+                ${[...ARTICOLI.values()].filter((a) => a.categoria === k).map(card).join('')}
             </div>
         </section>`).join('');
 
