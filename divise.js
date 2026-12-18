@@ -76,24 +76,20 @@ function scelta(a) {
 
 function card(a) {
     const f = a.foto;
-    const dots = f.length > 1
-        ? `<div class="absolute bottom-3 left-3 flex gap-1.5 rounded-full bg-black/35 backdrop-blur px-2 py-1.5">${f.map((_, i) =>
-            `<button type="button" data-foto="${i}" class="dv-dot" aria-label="Foto ${i + 1} di ${f.length}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>`
-        : '';
-    // Senza foto (es. la personalizzazione): un riquadro con una scritta d'esempio al posto della foto
-    const media = f.length
-        ? `<img src="${foto(f[0], 640)}" srcset="${srcset(f[0])}" sizes="(min-width:1024px) 30vw, (min-width:640px) 45vw, 92vw"
-                 alt="${esc(a.nome)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" />${dots}`
-        : `<div class="dv-nome absolute inset-0 flex flex-col items-center justify-center text-center p-8" aria-hidden="true">
+    // Senza foto: un riquadro con una scritta d'esempio al posto della foto
+    const media = f != null
+        ? `<img src="${foto(f, 640)}" srcset="${srcset(f)}" sizes="(min-width:1024px) 30vw, (min-width:640px) 45vw, 92vw"
+                 alt="${esc(a.nome)}" loading="lazy" decoding="async" class="dv-img absolute inset-0 w-full h-full object-cover" />`
+        : `<div class="dv-img dv-nome absolute inset-0 flex flex-col items-center justify-center text-center p-8" aria-hidden="true">
                 <span class="font-poster text-[4.5rem] leading-[0.95] text-white">Il tuo</span>
                 <span class="font-poster text-[6rem] leading-[0.9] text-secondary">nome</span>
                 <span class="mt-5 text-sm font-bold text-white/80">1 € a scritta</span>
             </div>`;
     return `<article id="capo-${a.id}" data-capo="${a.id}" class="dv-card flex flex-col">
-        <div class="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-gray-200 dark:bg-gray-800">
+        <div class="dv-media relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-gray-200 dark:bg-gray-800">
             ${media}
         </div>
-        <div class="flex flex-col flex-1 pt-5 px-1">
+        <div class="dv-testo flex flex-col flex-1 pt-5 px-1">
             <h3 class="font-poster text-[1.7rem] leading-[1.05] text-gray-900 dark:text-white">${esc(a.nome)}</h3>
             <p class="mt-2 text-[0.95rem] leading-relaxed text-gray-600 dark:text-gray-400">${esc(a.descrizione || '')}</p>
             <div class="mt-auto pt-5 flex items-center justify-between gap-3">
@@ -108,7 +104,7 @@ function disegnaCatalogo() {
     const cats = Object.entries(D.categorie).filter(([k]) => D.articoli.some((a) => a.categoria === k));
     catalogo.innerHTML = cats.map(([k, c]) => `
         <section id="cat-${k}" data-cat="${k}" class="scroll-mt-28" aria-labelledby="cat-${k}-t">
-            <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-8">
+            <div class="dv-titolo flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-8">
                 <h2 id="cat-${k}-t" class="font-poster text-4xl md:text-5xl text-gray-900 dark:text-white">${esc(c.nome)}</h2>
                 <p class="text-gray-600 dark:text-gray-400 max-w-md md:text-right">${esc(c.testo || '')}</p>
             </div>
@@ -137,14 +133,6 @@ catalogo.addEventListener('click', (ev) => {
         const id = b.dataset.meno;
         imposta(id, (stato.capi[id] || 0) - 1);
         if (!stato.capi[id]) catalogo.querySelector(`[data-agg="${id}"]`)?.focus();
-    } else if (b.dataset.foto) {
-        const art = b.closest('[data-capo]');
-        const a = ARTICOLI.get(art.dataset.capo);
-        const n = a.foto[+b.dataset.foto];
-        const img = art.querySelector('img');
-        img.src = foto(n, 640);
-        img.srcset = srcset(n);
-        art.querySelectorAll('.dv-dot').forEach((d) => d.toggleAttribute('aria-current', d === b));
     }
 });
 
@@ -214,8 +202,8 @@ function disegnaRichiesta() {
         <ul class="divide-y divide-dashed divide-gray-300">
             ${righe().map(({ a, qta }) => `
             <li class="py-4 flex items-center gap-4">
-                ${a.foto.length
-                    ? `<img src="${foto(a.foto[0], 640)}" alt="" class="w-14 h-16 rounded-xl object-cover shrink-0" />`
+                ${a.foto != null
+                    ? `<img src="${foto(a.foto, 640)}" alt="" class="w-14 h-16 rounded-xl object-cover shrink-0" />`
                     : '<span class="dv-nome w-14 h-16 rounded-xl shrink-0 flex items-center justify-center font-poster text-xl text-secondary" aria-hidden="true">Aa</span>'}
                 <div class="flex-1 min-w-0">
                     <p class="font-bold text-gray-900 leading-tight">${esc(a.nome)}</p>
