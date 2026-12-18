@@ -30,7 +30,7 @@
         ] },
         { title: 'Gioca', links: [
             { label: 'Calendario eventi', href: 'tornei.html' },
-            { label: 'Divise IFB', href: 'divise.html', badge: 'Nuovo' },
+            { label: 'Shop', href: 'divise.html', badge: 'Nuovo' },
             { label: 'Rookie League', href: 'rookie-league.html' }
         ] },
         { title: 'Info', links: [
