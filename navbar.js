@@ -42,8 +42,8 @@ const CORSI = [
 const EVENTI = [
     { label: 'Tornei & eventi', href: 'tornei.html', icon: 'emoji_events', desc: 'Tornei IFB ed eventi' },
     { label: 'Tornei federali', href: 'federali.html', icon: 'verified', desc: 'Circuito FIPAV nelle sedi IFB' },
-    { label: 'Rookie League', href: 'rookie-league.html', icon: 'military_tech', desc: 'Il campionato a coppie miste' },
     { label: 'Foto', href: 'foto.html', icon: 'photo', desc: 'Gli album dei tornei' },
+    { label: 'Rookie League', href: 'rookie-league.html', icon: 'military_tech', desc: 'Il campionato a coppie miste' },
 ];
 
 // Staff: la pagina dello staff e il metodo con cui allena
@@ -61,6 +61,7 @@ const DESKTOP_LINKS = [
     { label: 'Personal con James', short: 'Personal', href: 'personal.html', icon: 'event_available', accent: true },
     { label: 'Sedi', href: 'sedi.html', children: SEDI },
     { label: 'Staff', href: 'coaches.html', children: STAFF },
+    { label: 'Divise', href: 'divise.html', badge: true },
     { label: 'Tornei ed Eventi', href: 'tornei.html', children: EVENTI, highlight: true },
 ];
 
@@ -73,11 +74,12 @@ const MOBILE_TABS = [
     { more: true },
 ];
 
-// Foglio "Altro" su mobile
+// Foglio "Altro" su mobile (Divise e FAQ in alto, affiancate)
 const MOBILE_SHEET = [
+    { label: 'Divise', href: 'divise.html', icon: 'checkroom', badge: 'Nuovo' },
+    { label: 'FAQ', href: 'faq.html', icon: 'help' },
     { label: 'Sedi', href: 'sedi.html', icon: 'location_on', children: SEDI, wide: true },
     { label: 'Staff', href: 'coaches.html', icon: 'groups', children: STAFF.slice(1), wide: true },
-    { label: 'FAQ', href: 'faq.html', icon: 'help' },
     ...(SHOW_LOGIN ? [{ label: 'Area riservata', href: 'area/', icon: 'account_circle' }] : []),
 ];
 

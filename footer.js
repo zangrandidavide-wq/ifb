@@ -30,7 +30,8 @@
         ] },
         { title: 'Gioca', links: [
             { label: 'Calendario eventi', href: 'tornei.html' },
-            { label: 'Rookie League', href: 'rookie-league.html', badge: 'Nuovo' }
+            { label: 'Divise IFB', href: 'divise.html', badge: 'Nuovo' },
+            { label: 'Rookie League', href: 'rookie-league.html' }
         ] },
         { title: 'Info', links: [
             { label: 'FAQ', href: 'faq.html' },
@@ -110,7 +111,8 @@
     function ticker() {
         var items = '<span class="px-6">Corsi per tutti i livelli</span><span class="material-icons align-middle text-base">sports_volleyball</span>' +
                     '<span class="px-6">Basiglio · Pero · Corsico</span><span class="material-icons align-middle text-base">place</span>' +
-                    '<span class="px-6">Tornei, eventi e Rookie League</span><span class="material-icons align-middle text-base">emoji_events</span>' +
+                    '<span class="px-6">Tornei ed eventi tutto l\'anno</span><span class="material-icons align-middle text-base">emoji_events</span>' +
+                    '<span class="px-6">Le nuove divise IFB</span><span class="material-icons align-middle text-base">checkroom</span>' +
                     '<span class="px-6">#1 Beach Volley Community a Milano</span><span class="material-icons align-middle text-base">favorite</span>';
         return items + items + items + items;
     }
