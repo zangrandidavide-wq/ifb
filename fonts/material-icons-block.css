@@ -6,7 +6,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url(material-icons.woff2) format('woff2');
+  src: url(material-icons.woff2?v=fa43b48223) format('woff2');
 }
 
 .material-icons {
