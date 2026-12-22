@@ -1,14 +1,18 @@
-// Regala un personal con James (personal.html): anteprima del voucher nella pagina e finestra per crearlo.
-// Durate e prezzi vengono da personal-data.js (james.durata, james.prezzi, james.regalo).
+// Regala un personal (personal.html): anteprima del voucher nella pagina e finestra per crearlo.
+// Allenatori, durate e prezzi vengono da personal-data.js (allenatori, durata, prezzi, regalo di ifb e james).
 // Il voucher va alla funzione crea_voucher() su Supabase (supabase/voucher.sql), che calcola il valore,
 // genera il codice e fa partire l'email a IFB. Sul sito non si paga: il voucher si attiva dopo il pagamento.
 import { rpc, esc } from './tornei/config.js';
-import { voucherSvg } from './voucher-grafica.js?v=2026-12-22';
+import { voucherSvg } from './voucher-grafica.js?v=2026-12-22b';
 
-const J = window.PERSONAL_JAMES.james;
+const { ifb: IFB, james: JAMES } = window.PERSONAL_JAMES;
+// Tutti gli allenatori, ognuno con il listino del suo tipo di personal
+const COACH = [IFB, JAMES].flatMap((listino) => Object.entries(listino.allenatori).map(([id, nome]) => ({ id, nome, listino })));
+const coachDi = (id) => COACH.find((c) => c.id === id) || COACH[0];
+const foto = (id) => `staff-mini/volti/${id}.jpg`;
 const WA = '393494633610';
 const dialog = document.getElementById('regalo-dialog');
-const valoreDi = (sessioni, atleti) => J.prezzi[atleti] * atleti * sessioni;
+const valoreDi = (listino, sessioni, atleti) => listino.prezzi[atleti] * atleti * sessioni;
 const atletiTesto = (n) => (n === 1 ? '1 atleta' : `${n} atleti`);
 
 const etichetta = 'block text-sm font-bold text-gray-900';
@@ -16,13 +20,35 @@ const facoltativo = '<span class="font-normal text-gray-500">(facoltativo)</span
 const input = 'mt-1.5 w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal focus:border-primary focus:ring-0 transition';
 const scelta = 'relative cursor-pointer rounded-2xl border-2 border-gray-200 text-center transition has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary';
 
-// Voucher d'esempio nella sezione
-document.getElementById('regalo-esempio').innerHTML = voucherSvg({
-    per: 'Giulia', da: 'Marco', dedica: 'Adesso niente più scuse sul bagher!',
-    sessioni: 1, minuti: J.durata, atleti: 1, valore: valoreDi(1, 1),
-}, 'esempio');
+// Ridisegna il voucher tenendo la foto già caricata, che altrimenti sfarfalla a ogni lettera scritta
+function disegna(dove, v, id) {
+    const prima = dove.querySelector('image');
+    dove.innerHTML = voucherSvg(v, id);
+    const ora = dove.querySelector('image');
+    if (prima && ora && prima.getAttribute('href') === ora.getAttribute('href')) ora.replaceWith(prima);
+}
 
-function modulo() {
+// Voucher d'esempio nella sezione: cambia con il volto su cui si passa; il clic apre il modulo con quel coach
+const esempio = document.getElementById('regalo-esempio');
+const mostraEsempio = ({ id, nome, listino }) => disegna(esempio, {
+    per: 'Giulia', da: 'Marco', dedica: 'Adesso niente più scuse sul bagher!',
+    sessioni: 1, minuti: listino.durata, atleti: 1, valore: valoreDi(listino, 1, 1), coach_nome: nome, foto: foto(id),
+}, 'esempio');
+mostraEsempio(COACH[0]);
+
+const volti = document.getElementById('regalo-volti');
+volti.innerHTML = COACH.map((c) => `
+    <li><button type="button" data-regalo="${c.id}" aria-label="Regala un personal con ${esc(c.nome)}" title="${esc(c.nome)}"
+        class="block rounded-full overflow-hidden w-11 h-11 sm:w-14 sm:h-14 ring-2 ring-gray-900 hover:ring-4 hover:ring-primary focus-visible:ring-4 focus-visible:ring-primary focus:outline-none transition-shadow">
+        <img src="${foto(c.id)}" alt="" width="56" height="56" loading="lazy" decoding="async" class="w-full h-full object-cover" /></button></li>`).join('');
+for (const evento of ['pointerover', 'focusin']) {
+    volti.addEventListener(evento, (ev) => {
+        const b = ev.target.closest('[data-regalo]');
+        if (b) mostraEsempio(coachDi(b.dataset.regalo));
+    });
+}
+
+function modulo(scelto) {
     return `
         <div class="grid lg:grid-cols-2">
             <div class="bg-background-dark text-white p-5 sm:p-8 lg:p-10">
@@ -41,12 +67,24 @@ function modulo() {
                     <span class="material-icons" aria-hidden="true">close</span></button>
                 <div class="space-y-6">
                     <fieldset class="min-w-0">
+                        <legend class="${etichetta}">Con chi si allena?</legend>
+                        <div class="mt-2 grid grid-cols-3 sm:grid-cols-4 gap-2">
+                            ${COACH.map((c) => `
+                                <label class="${scelta} pt-2.5 pb-2 px-1">
+                                    <input type="radio" name="coach" value="${c.id}" ${c === scelto ? 'checked' : ''} class="sr-only" />
+                                    <img src="${foto(c.id)}" alt="" width="56" height="56" decoding="async" class="mx-auto w-14 h-14 rounded-full object-cover" />
+                                    <span class="mt-1.5 block text-xs leading-tight font-bold text-gray-900">${esc(c.nome).replace(' ', '<br>')}</span>
+                                </label>`).join('')}
+                        </div>
+                        <p data-quando class="mt-2.5 text-sm text-gray-600" aria-live="polite"></p>
+                    </fieldset>
+                    <fieldset class="min-w-0">
                         <legend class="${etichetta}">Quanto dura?</legend>
                         <div class="mt-2 grid grid-cols-3 gap-2">
-                            ${J.regalo.map((s, k) => `
+                            ${scelto.listino.regalo.map((s, k) => `
                                 <label class="${scelta} py-3 px-1">
                                     <input type="radio" name="sessioni" value="${s}" ${k === 0 ? 'checked' : ''} class="sr-only" />
-                                    <span class="block whitespace-nowrap text-sm sm:text-base font-black text-gray-900">${s * J.durata} minuti</span>
+                                    <span class="block whitespace-nowrap text-sm sm:text-base font-black text-gray-900" data-minuti="${s}"></span>
                                     <span class="block text-xs font-semibold text-gray-600">${s === 1 ? '1 sessione' : `${s} sessioni`}</span>
                                     <span class="mt-1 block font-black text-primary tabular-nums" data-prezzo="${s}"></span>
                                 </label>`).join('')}
@@ -55,7 +93,7 @@ function modulo() {
                     <fieldset class="min-w-0">
                         <legend class="${etichetta}">Per quanti atleti?</legend>
                         <div class="mt-2 grid grid-cols-5 gap-2">
-                            ${Object.keys(J.prezzi).map(Number).map((n) => `
+                            ${Object.keys(scelto.listino.prezzi).map(Number).map((n) => `
                                 <label class="${scelta} py-2.5 px-1">
                                     <input type="radio" name="atleti" value="${n}" ${n === 1 ? 'checked' : ''} class="sr-only" />
                                     <span class="block text-xl font-black text-gray-900">${n}</span>
@@ -101,8 +139,8 @@ function fatto(v) {
         </div>`;
 }
 
-function apri() {
-    dialog.innerHTML = modulo();
+function apri(id) {
+    dialog.innerHTML = modulo(coachDi(id));
     const form = dialog.querySelector('form');
     const errore = dialog.querySelector('[data-errore]');
     const anteprima = dialog.querySelector('[data-anteprima]');
@@ -110,15 +148,22 @@ function apri() {
     const leggi = () => {
         const f = new FormData(form);
         const sessioni = Number(f.get('sessioni')), atleti = Number(f.get('atleti'));
+        const { id: coach, nome, listino } = coachDi(f.get('coach'));
         return {
             per: f.get('per').trim(), da: f.get('da').trim(), dedica: f.get('dedica').trim(),
-            sessioni, atleti, minuti: sessioni * J.durata, valore: valoreDi(sessioni, atleti),
+            sessioni, atleti, minuti: sessioni * listino.durata, valore: valoreDi(listino, sessioni, atleti),
+            coach, coach_nome: nome, foto: foto(coach),
         };
     };
     const aggiorna = () => {
         const v = leggi();
-        anteprima.innerHTML = voucherSvg(v, 'anteprima');
-        form.querySelectorAll('[data-prezzo]').forEach((el) => { el.textContent = `${valoreDi(Number(el.dataset.prezzo), v.atleti)} €`; });
+        const { listino } = coachDi(v.coach);
+        disegna(anteprima, v, 'anteprima');
+        form.querySelectorAll('[data-prezzo]').forEach((el) => { el.textContent = `${valoreDi(listino, Number(el.dataset.prezzo), v.atleti)} €`; });
+        form.querySelectorAll('[data-minuti]').forEach((el) => { el.textContent = `${el.dataset.minuti * listino.durata} minuti`; });
+        const quando = `Con ${v.coach_nome} si gioca così: ${listino.quando.toLowerCase()}. Ogni sessione dura ${listino.durata} minuti.`;
+        const riga = form.querySelector('[data-quando]');
+        if (riga.textContent !== quando) riga.textContent = quando;
     };
     form.addEventListener('input', aggiorna);
     aggiorna();
@@ -162,12 +207,13 @@ function apri() {
                 p_da: v.da || null,
                 p_dedica: v.dedica || null,
                 p_privacy: true,
+                p_coach: v.coach,
             });
             dialog.innerHTML = fatto({ ...v, ...r });
             dialog.scrollTop = 0;
             dialog.querySelector('h2').focus({ preventScroll: true });
         } catch (e) {
-            const testo = `Ciao! Vorrei regalare un personal con James: ${v.minuti} minuti, ${atletiTesto(v.atleti)}, ${v.valore} €. È per ${v.per}. Sono ${f.get('nome')}.`;
+            const testo = `Ciao! Vorrei regalare un personal con ${v.coach_nome}: ${v.minuti} minuti, ${atletiTesto(v.atleti)}, ${v.valore} €. È per ${v.per}. Sono ${f.get('nome')}.`;
             mostraErrore(e.message, `https://wa.me/${WA}?text=${encodeURIComponent(testo)}`);
             btn.disabled = false;
             btn.textContent = 'Crea il voucher';
@@ -178,7 +224,7 @@ function apri() {
     dialog.scrollTop = 0;
 }
 
-document.querySelectorAll('[data-regalo]').forEach((b) => b.addEventListener('click', apri));
+document.querySelectorAll('[data-regalo]').forEach((b) => b.addEventListener('click', () => apri(b.dataset.regalo)));
 dialog.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-chiudi]') || ev.target === dialog) dialog.close();
 });

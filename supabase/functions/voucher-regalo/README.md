@@ -1,4 +1,4 @@
-# Voucher regalo "Personal con James": messa in funzione su Supabase
+# Voucher regalo per un personal: messa in funzione su Supabase
 
 Progetto Supabase: `gwqtkuwfipgvegeipygh`. Da fare una volta sola, **in quest'ordine**.
 Servono i secret già impostati per `avvisa-personal` (vedi il README in quella cartella).
@@ -8,7 +8,8 @@ Supabase → **SQL Editor** → incolla ed esegui `supabase/voucher.sql`.
 
 ## 2. Sito
 Il sito dev'essere pubblicato: la funzione scarica da lì i font del voucher (`fonts/voucher-anton.ttf` e
-`fonts/voucher-lexend.ttf`). Se mancano, l'email parte lo stesso ma senza immagine.
+`fonts/voucher-lexend.ttf`) e le foto dei coach (`staff-mini/volti/*.jpg`). Se mancano i font, l'email parte lo stesso
+ma senza immagine; se manca una foto, il voucher esce senza foto.
 
 ## 3. Edge Function `voucher-regalo`
 
@@ -68,7 +69,7 @@ con tutti gli indirizzi separati da virgola (compreso `ifollowbv@gmail.com`).
 
 ## 5. Prova
 1. Apri <https://ifollowbv.it/personal.html#regala>, premi **Crea il voucher** e compila con i tuoi dati.
-2. Entro un minuto deve arrivare a `ifollowbv@gmail.com` l'email "Voucher JM-…", con l'immagine del voucher.
+2. Entro un minuto deve arrivare a `ifollowbv@gmail.com` l'email "Voucher IFB-…" (o "JM-…" se è con James), con l'immagine del voucher.
    Guarda anche nello spam.
 3. In **Table Editor** → `personal_voucher` trovi la riga di prova: puoi cancellarla.
 
@@ -99,6 +100,8 @@ npx supabase functions deploy voucher-regalo --project-ref gwqtkuwfipgvegeipygh
 3. Quando il voucher viene usato si cerca il codice nella tabella e si mette `usato`.
 
 ## Se cambi qualcosa
-- Prezzi, durata o sessioni di James: `personal-data.js` **e** `supabase/voucher.sql` (da rieseguire).
+- Prezzi, durate o sessioni: `personal-data.js` **e** `supabase/voucher.sql` (da rieseguire).
+- Allenatori: aggiungi o togli la riga in `allenatori` (`personal-data.js`) **e** in `supabase/voucher.sql` (da rieseguire).
+  Per uno nuovo serve anche la foto: `staff-mini/<id>.webp`, la sua riga in `build/volti.js` e `npm run build:volti`.
 - Disegno (`voucher-grafica.js`): lancia `npm run build:voucher`, che lo copia in `index.ts`, pubblica il sito e poi
   ripubblica la funzione (apri `voucher-regalo` → **Code**, incolla il nuovo `index.ts` → **Deploy updates**).

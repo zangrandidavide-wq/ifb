@@ -1,6 +1,6 @@
-// Disegno del voucher regalo "Personal con James": un biglietto in SVG, 1200 × 600.
+// Disegno del voucher regalo per un personal: un biglietto in SVG, 1200 × 600.
 // È usato in due posti, così il voucher è sempre lo stesso:
-//  - personal.js: anteprima dal vivo nella pagina e nella finestra di creazione;
+//  - personal-regalo.js: anteprima dal vivo nella pagina e nella finestra di creazione;
 //  - supabase/functions/voucher-regalo/index.ts: immagine PNG allegata all'email
 //    (ne contiene una copia: se cambi il disegno lancia "npm run build:voucher" e ripubblica la funzione).
 // Solo testo e forme, niente DOM né font da misurare: deve funzionare anche fuori dal browser.
@@ -31,10 +31,12 @@ function aCapo(testo, perRiga, righe) {
     return tagliate;
 }
 
-// v: { per, da, dedica, sessioni, minuti, atleti, valore, codice }   id: prefisso unico se ce n'è più d'uno nella pagina
+// v: { per, da, dedica, sessioni, minuti, atleti, valore, codice, coach_nome, foto }
+// foto: indirizzo (o data URI) del volto quadrato del coach; senza foto resta il sole   id: prefisso unico se ce n'è più d'uno nella pagina
 export function voucherSvg(v, id = 'voucher') {
     const per = (v.per || '').trim() || 'chi vuoi tu';
     const da = (v.da || '').trim();
+    const coach = `con ${v.coach_nome || 'James Martins'}`;
     const dedica = aCapo((v.dedica || '').trim(), 24, 4);
     const valore = `${v.valore} €`;
     const persone = v.atleti === 1 ? '1 atleta' : `${v.atleti} atleti`;
@@ -48,23 +50,25 @@ export function voucherSvg(v, id = 'voucher') {
     const maglie = [...Array.from({ length: 9 }, (_, i) => `M${600 + i * 27} ${352 - i * 3}V${440 - i * 3}`),
         ...Array.from({ length: 3 }, (_, i) => `M580 ${376 + i * 22}L850 ${346 + i * 22}`)].join('');
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="${pulisci(`Voucher per ${per}: personal con James Martins, ${v.minuti} minuti, valore ${valore}`)}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="${pulisci(`Voucher per ${per}: personal ${coach}, ${v.minuti} minuti, valore ${valore}`)}">
 <defs>
 <clipPath id="${id}-b"><path d="M40 0H826A24 24 0 0 0 874 0H1160A40 40 0 0 1 1200 40V560A40 40 0 0 1 1160 600H874A24 24 0 0 0 826 600H40A40 40 0 0 1 0 560V40A40 40 0 0 1 40 0Z"/></clipPath>
 <clipPath id="${id}-s"><rect x="850" width="350" height="600"/></clipPath>
 <clipPath id="${id}-p"><circle r="66"/></clipPath>
+<clipPath id="${id}-f"><circle cx="684" cy="280" r="152"/></clipPath>
 </defs>
 <g clip-path="url(#${id}-b)">
 <rect width="1200" height="600" fill="${VIOLA}"/>
-<circle cx="735" cy="345" r="172" fill="${ROSA}"/>
-<circle cx="735" cy="345" r="238" fill="none" stroke="${VIOLA_SCURO}" stroke-width="26"/>
+<circle cx="684" cy="280" r="222" fill="none" stroke="${VIOLA_SCURO}" stroke-width="26"/>
+<circle cx="684" cy="280" r="168" fill="${ROSA}"/>
+${v.foto ? `<image href="${pulisci(v.foto)}" x="532" y="128" width="304" height="304" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-f)"/>` : ''}
 <path d="M0 520Q140 462 320 492T640 478T900 486V600H0Z" fill="${SABBIA}"/>
 <path d="M0 556Q180 510 400 540T900 524V600H0Z" fill="${ORO}" opacity=".55"/>
 <path d="${maglie}" stroke="#fff" stroke-width="3" fill="none" opacity=".75"/>
 <path d="M576 352L856 321M576 444L856 413" stroke="#fff" stroke-width="11" fill="none"/>
 <path d="M580 330V530" stroke="${NOTTE}" stroke-width="13" stroke-linecap="round"/>
-<path d="M478 470Q560 158 672 138" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 22"/>
-<g transform="translate(752 128) rotate(-18)">
+<path d="M566 118Q640 44 722 70" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 22"/>
+<g transform="translate(788 100) rotate(-18) scale(.86)">
 <circle r="72" fill="${NOTTE}"/>
 <g clip-path="url(#${id}-p)">
 <circle r="66" fill="${ORO}"/>
@@ -73,8 +77,8 @@ export function voucherSvg(v, id = 'voucher') {
 <path d="M-70 -34Q0 -6 70 -44M-70 26Q-6 12 26 70M-14 -15Q-18 6 -20 23M34 -23Q22 20 60 40" fill="none" stroke="${NOTTE}" stroke-width="7"/>
 </g></g>
 <text x="56" y="82" ${testo} font-size="30" fill="${ORO}">Un regalo per</text>
-<text x="54" y="212" ${poster} font-size="${corpo(per, 510, 124, 0.47)}" fill="#fff">${pulisci(per)}</text>
-<text x="56" y="264" ${testo} font-size="33" fill="#fff">Un personal<tspan x="56" dy="40">con James Martins</tspan></text>
+<text x="54" y="212" ${poster} font-size="${corpo(per, 468, 124, 0.47)}" fill="#fff">${pulisci(per)}</text>
+<text x="56" y="264" ${testo} font-size="33" fill="#fff">Un personal<tspan x="56" dy="40" font-size="${corpo(coach, 445, 33, 0.6)}">${pulisci(coach)}</tspan></text>
 ${dedica.map((r, i) => `<text x="56" y="${352 + i * 33}" ${testo} font-size="26" fill="${SABBIA}">${pulisci(r)}</text>`).join('')}
 ${da ? `<text x="56" y="566" ${poster} font-size="${corpo(`da ${da}`, 460, 44, 0.47)}" fill="${NOTTE}">da ${pulisci(da)}</text>` : ''}
 <text x="834" y="574" ${testo} font-size="20" fill="${NOTTE}" text-anchor="end">I Follow Beach Volley</text>
