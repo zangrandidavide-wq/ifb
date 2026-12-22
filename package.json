@@ -14,7 +14,8 @@
     "watch:css": "node build/build.js --watch",
     "test": "echo \"Error: no test specified\" && exit 1",
     "build:icone": "python3 build/icone.py",
-    "build:voucher": "node build/voucher.js"
+    "build:voucher": "node build/voucher.js",
+    "build:volti": "node build/volti.js"
   },
   "keywords": [],
   "author": "",
