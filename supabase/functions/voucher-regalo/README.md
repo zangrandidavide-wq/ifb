@@ -12,28 +12,86 @@ la funzione prende da lì il disegno del voucher (e i font da `fonts/voucher-*.t
 
 ## 3. Edge Function `voucher-regalo`
 
+È il programma che disegna il voucher e manda l'email. Si crea dal sito di Supabase, senza installare nulla.
+
+**Cosa incollare:** tutto il contenuto del file `index.ts` di questa cartella, dalla prima riga
+(`// Email con il voucher regalo…`) all'ultima (`});`). Solo quello: né questo README, né `voucher.sql`,
+né `voucher-grafica.js` (la funzione lo scarica da sola dal sito).
+
+1. **Copia il codice.** Apri
+   [index.ts su GitHub](https://github.com/zangrandidavide-wq/ifb/blob/main/supabase/functions/voucher-regalo/index.ts)
+   e premi l'icona **Copy raw file** (i due fogli sovrapposti, in alto a destra sopra il codice).
+2. **Apri l'editor.** Vai alle
+   [Edge Functions del progetto](https://supabase.com/dashboard/project/gwqtkuwfipgvegeipygh/functions)
+   e scegli **Deploy a new function** → **Via Editor**.
+3. **Svuota l'editor.** Dentro c'è già un codice d'esempio: clicca nel riquadro, premi `Ctrl+A` e poi `Canc`.
+   Il file aperto deve chiamarsi `index.ts`; se non è così, rinominalo.
+4. **Incolla** con `Ctrl+V`. Non c'è niente da modificare: chiavi e password non vanno scritte nel codice.
+5. **Dai il nome** alla funzione: `voucher-regalo`, tutto minuscolo e con il trattino. Il nome non si cambia dopo.
+6. Premi **Deploy function** e aspetta la conferma (di solito meno di un minuto).
+
+Se la pubblicazione dà un errore su `https://ifollowbv.it/voucher-grafica.js`, il sito non è ancora aggiornato:
+apri quell'indirizzo nel browser, e quando vedi del codice riprova.
+
+### Secret
+Le funzioni dello stesso progetto condividono i secret, quindi `RESEND_API_KEY`, `PERSONAL_FROM` e `WEBHOOK_SECRET`
+ci sono già, se le email dei personal arrivano. Puoi controllarlo in **Edge Functions** → **Secrets**.
+
+L'email arriva a `ifollowbv@gmail.com`. Solo se vuoi altri indirizzi aggiungi il secret `VOUCHER_DESTINATARI`,
+con tutti gli indirizzi separati da virgola (compreso `ifollowbv@gmail.com`).
+
+## 4. Database Webhook
+
+È il collegamento che avvisa la funzione ogni volta che nasce un voucher. Ne esiste già uno uguale per i personal,
+`avvisa-personal`: conviene tenerlo aperto in un'altra scheda e copiare da lì.
+
+1. Apri i [Database Webhooks](https://supabase.com/dashboard/project/gwqtkuwfipgvegeipygh/integrations/webhooks/overview).
+2. Apri `avvisa-personal` e, tra gli **HTTP Headers**, copia il valore di `x-webhook-secret`.
+   Esci senza salvare. (In **Secrets** quel valore non si può più leggere, qui sì.)
+3. Crea un nuovo webhook e compila così:
+
+| Campo | Valore |
+| --- | --- |
+| Name | `voucher-regalo` |
+| Table | `personal_voucher` (schema `public`) |
+| Events | solo **Insert** |
+| Type of webhook | **Supabase Edge Functions** |
+| Edge Function | `voucher-regalo` |
+| Method | `POST` |
+| Timeout | `5000` |
+
+4. In **HTTP Headers** servono le stesse righe di `avvisa-personal`:
+   - `Content-Type` = `application/json` (di solito c'è già);
+   - la riga di autorizzazione, che si aggiunge con il pulsante proposto da Supabase (**Add secret key** o **Add auth header**);
+   - `x-webhook-secret` = il valore copiato al punto 2, senza spazi prima o dopo.
+5. Salva.
+
+## 5. Prova
+1. Apri <https://ifollowbv.it/personal.html#regala>, premi **Crea il voucher** e compila con i tuoi dati.
+2. Entro un minuto deve arrivare a `ifollowbv@gmail.com` l'email "Voucher JM-…", con l'immagine del voucher.
+   Guarda anche nello spam.
+3. In **Table Editor** → `personal_voucher` trovi la riga di prova: puoi cancellarla.
+
+### Se qualcosa non va
+
+| Cosa succede | Cosa controllare |
+| --- | --- |
+| Il sito dà errore quando crei il voucher | `voucher.sql` non è stato eseguito (passo 1) |
+| La riga c'è in `personal_voucher`, ma l'email non arriva e nei **Logs** della funzione non c'è nulla | Il webhook: tabella `personal_voucher`, evento Insert, funzione `voucher-regalo` |
+| Risposta `401` con scritto "Non autorizzato" | `x-webhook-secret` è diverso dal secret `WEBHOOK_SECRET` |
+| Risposta `401` con un altro messaggio (per esempio "Invalid JWT") | La riga di autorizzazione del webhook. Se è uguale a quella di `avvisa-personal`, nelle impostazioni della funzione controlla che **Verify JWT** sia come in `avvisa-personal` |
+| Nei Logs c'è "Resend" con un numero | La chiave `RESEND_API_KEY` o il mittente `PERSONAL_FROM` |
+| L'email arriva senza immagine | Nei Logs cerca "Immagine del voucher": di solito i font sul sito non erano raggiungibili |
+
+I **Logs** sono in **Edge Functions** → `voucher-regalo` → **Logs**.
+
+### In alternativa, da terminale
+Al posto dei passaggi del punto 3, dalla cartella del sito:
+
 ```bash
 npx supabase login
 npx supabase functions deploy voucher-regalo --project-ref gwqtkuwfipgvegeipygh
 ```
-
-In alternativa: Supabase → **Edge Functions** → *Deploy a new function* → *Via Editor*,
-nome `voucher-regalo`, incolla `index.ts`.
-
-L'email arriva a `ifollowbv@gmail.com`. Per altri indirizzi aggiungi il secret `VOUCHER_DESTINATARI`
-(separati da virgola).
-
-## 4. Database Webhook
-Supabase → **Database** → **Webhooks** → *Create a new hook*:
-
-- Nome: `voucher-regalo`
-- Tabella: `personal_voucher`, evento **Insert**
-- Tipo: **Supabase Edge Functions** → `voucher-regalo`, metodo POST, timeout 5000 ms
-- Header HTTP: lascia quello di autorizzazione proposto e aggiungi `x-webhook-secret` = il valore di `WEBHOOK_SECRET`
-
-## 5. Prova
-Crea un voucher da `personal.html` e controlla l'email (anche nello spam) e la riga in
-**Table Editor → personal_voucher**. Se qualcosa non va: **Edge Functions → voucher-regalo → Logs**.
 
 ## Uso di tutti i giorni
 1. Arriva l'email con il voucher, stato `da_attivare`: si contatta chi lo regala per il pagamento.
@@ -42,4 +100,4 @@ Crea un voucher da `personal.html` e controlla l'email (anche nello spam) e la r
 
 ## Se cambi qualcosa
 - Prezzi, durata o sessioni di James: `personal-data.js` **e** `supabase/voucher.sql` (da rieseguire).
-- Disegno (`voucher-grafica.js`): pubblica il sito, poi ripubblica la funzione.
+- Disegno (`voucher-grafica.js`): pubblica il sito, poi ripubblica la funzione (apri `voucher-regalo` → **Code** → **Deploy updates**).
