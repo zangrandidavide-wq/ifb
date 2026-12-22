@@ -2,7 +2,7 @@
 // È usato in due posti, così il voucher è sempre lo stesso:
 //  - personal.js: anteprima dal vivo nella pagina e nella finestra di creazione;
 //  - supabase/functions/voucher-regalo/index.ts: immagine PNG allegata all'email
-//    (la funzione lo scarica da ifollowbv.it quando viene pubblicata: se cambi il disegno, ripubblicala).
+//    (ne contiene una copia: se cambi il disegno lancia "npm run build:voucher" e ripubblica la funzione).
 // Solo testo e forme, niente DOM né font da misurare: deve funzionare anche fuori dal browser.
 
 const VIOLA = '#7f13ec', VIOLA_SCURO = '#5e0eb3', ORO = '#FFD700', NOTTE = '#191022', ROSA = '#ff4fa3', SABBIA = '#ffe9b8';

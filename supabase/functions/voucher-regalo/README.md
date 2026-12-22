@@ -7,8 +7,8 @@ Servono i secret già impostati per `avvisa-personal` (vedi il README in quella 
 Supabase → **SQL Editor** → incolla ed esegui `supabase/voucher.sql`.
 
 ## 2. Sito
-Pubblica il sito e controlla che si apra <https://ifollowbv.it/voucher-grafica.js>:
-la funzione prende da lì il disegno del voucher (e i font da `fonts/voucher-*.ttf`).
+Il sito dev'essere pubblicato: la funzione scarica da lì i font del voucher (`fonts/voucher-anton.ttf` e
+`fonts/voucher-lexend.ttf`). Se mancano, l'email parte lo stesso ma senza immagine.
 
 ## 3. Edge Function `voucher-regalo`
 
@@ -16,7 +16,7 @@ la funzione prende da lì il disegno del voucher (e i font da `fonts/voucher-*.t
 
 **Cosa incollare:** tutto il contenuto del file `index.ts` di questa cartella, dalla prima riga
 (`// Email con il voucher regalo…`) all'ultima (`});`). Solo quello: né questo README, né `voucher.sql`,
-né `voucher-grafica.js` (la funzione lo scarica da sola dal sito).
+né `voucher-grafica.js` (il disegno del voucher è già dentro `index.ts`).
 
 1. **Copia il codice.** Apri
    [index.ts su GitHub](https://github.com/zangrandidavide-wq/ifb/blob/main/supabase/functions/voucher-regalo/index.ts)
@@ -30,8 +30,8 @@ né `voucher-grafica.js` (la funzione lo scarica da sola dal sito).
 5. **Dai il nome** alla funzione: `voucher-regalo`, tutto minuscolo e con il trattino. Il nome non si cambia dopo.
 6. Premi **Deploy function** e aspetta la conferma (di solito meno di un minuto).
 
-Se la pubblicazione dà un errore su `https://ifollowbv.it/voucher-grafica.js`, il sito non è ancora aggiornato:
-apri quell'indirizzo nel browser, e quando vedi del codice riprova.
+Se la pubblicazione dà l'errore "Cannot import from ifollowbv.it", hai incollato una versione vecchia del codice:
+copia di nuovo `index.ts`.
 
 ### Secret
 Le funzioni dello stesso progetto condividono i secret, quindi `RESEND_API_KEY`, `PERSONAL_FROM` e `WEBHOOK_SECRET`
@@ -100,4 +100,5 @@ npx supabase functions deploy voucher-regalo --project-ref gwqtkuwfipgvegeipygh
 
 ## Se cambi qualcosa
 - Prezzi, durata o sessioni di James: `personal-data.js` **e** `supabase/voucher.sql` (da rieseguire).
-- Disegno (`voucher-grafica.js`): pubblica il sito, poi ripubblica la funzione (apri `voucher-regalo` → **Code** → **Deploy updates**).
+- Disegno (`voucher-grafica.js`): lancia `npm run build:voucher`, che lo copia in `index.ts`, pubblica il sito e poi
+  ripubblica la funzione (apri `voucher-regalo` → **Code**, incolla il nuovo `index.ts` → **Deploy updates**).
