@@ -37,11 +37,11 @@ const SEDI = [
     { label: 'Corsico', href: 'sedi.html#corsico' },
 ];
 
-// Corsi: i corsi della stagione, i personal del weekend con James e (su mobile) la prova gratuita.
+// Corsi: i corsi della stagione, i personal e (su mobile) la prova gratuita.
 // cta: riquadro viola pieno; un href esterno si apre in una nuova scheda.
 const CORSI = [
     { label: 'Corsi e prezzi', href: 'IFB_corsi.html', icon: 'sports_volleyball', desc: 'Corsi per livello e listino' },
-    { label: 'Personal con James', href: 'personal.html', icon: 'event_available', desc: 'Allenamenti nel weekend', accent: true },
+    { label: 'Personal IFB', href: 'personal.html', icon: 'event_available', desc: 'Con i coach IFB e con James', accent: true },
     { label: 'Prova gratuita', href: PROVA_GRATUITA_URL, icon: 'sports_volleyball', desc: 'Prenota la tua prima lezione di beach volley', cta: true, track: 'cta_prova_gratuita' },
 ];
 
@@ -65,7 +65,7 @@ const STAFF = [
 const DESKTOP_LINKS = [
     { label: 'Home', href: './', icon: 'home', compactIcon: true },
     { label: 'Corsi', href: 'IFB_corsi.html' },
-    { label: 'Personal con James', short: 'Personal', href: 'personal.html', icon: 'event_available', accent: true },
+    { label: 'Personal IFB', short: 'Personal', href: 'personal.html', icon: 'event_available', accent: true },
     { label: 'Sedi', href: 'sedi.html', children: SEDI },
     { label: 'Staff', href: 'coaches.html', children: STAFF },
     { label: 'Shop', href: 'divise.html', featured: true },
