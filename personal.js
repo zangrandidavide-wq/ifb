@@ -1,6 +1,6 @@
 // Personal (personal.html): listini, calendario settimanale e richiesta di sessione.
-//  - sabato e domenica: Personal con James, mattina o pomeriggio (colore viola);
-//  - dal lunedì al venerdì: Personal IFB con gli altri coach, solo la sera, con la sede a scelta (colore verde acqua).
+//  - dal lunedì al venerdì: Personal IFB con i coach dello staff, solo la sera, con la sede a scelta (colore verde acqua);
+//  - sabato e domenica: Personal con James, mattina o pomeriggio (colore viola).
 // I dati (prezzi, fasce, sedi, chiusure) sono in personal-data.js. La richiesta va alla funzione
 // richiedi_personal() su Supabase (supabase/personal.sql), che la salva e fa partire l'email.
 // Non ci sono orari fissi: si sceglie giorno e fascia, lo slot lo assegna IFB alla conferma.
@@ -75,44 +75,41 @@ function statoGiorno(d) {
 }
 
 // ─── Listini ──────────────────────────────────────────────────────────────
-function tabellaPrezzi(p, scuro) {
-    return `<dl class="mt-5 divide-y ${scuro ? 'divide-white/10' : 'divide-gray-100 dark:divide-gray-700'}">` +
-        Object.entries(p.prezzi).map(([n, euro]) => `
-            <div class="flex items-baseline justify-between py-2.5">
-                <dt class="font-semibold ${scuro ? 'text-white/80' : 'text-gray-600 dark:text-gray-300'}">${atleti(Number(n))}</dt>
-                <dd class="text-xl font-black tabular-nums">${euro} €</dd>
-            </div>`).join('') + '</dl>';
+// Scala dei prezzi: una colonna per numero di atleti, alta in proporzione al prezzo a persona.
+function scalaPrezzi(tipo) {
+    const voci = Object.entries(D[tipo].prezzi);
+    const max = Math.max(...voci.map(([, euro]) => euro));
+    const s = SCALA[tipo];
+    return `<ol class="ps-scala ${s.alta}">` + voci.map(([n, euro]) => `
+        <li>
+            <div class="flex flex-col-reverse">
+                <p class="ps-colonna ${s.colonna} flex flex-col justify-end items-center pb-2 text-center leading-tight" style="--quota:${(euro / max).toFixed(3)}">
+                    <span class="text-xs sm:text-sm font-bold"><span class="block sm:inline text-base sm:text-sm font-black">${n}</span> ${Number(n) === 1 ? 'atleta' : 'atleti'}</span>
+                </p>
+                <p class="pb-1.5 text-center font-poster ${s.prezzo} whitespace-nowrap">${euro} €</p>
+            </div>
+        </li>`).join('') + '</ol>';
 }
 
+const SCALA = {
+    ifb: {
+        alta: '[--alta:14rem] sm:[--alta:19rem]',
+        colonna: 'bg-teal-700 text-white',
+        prezzo: 'text-[1.7rem] sm:text-5xl text-gray-900 dark:text-white',
+    },
+    james: {
+        alta: '[--alta:9rem] sm:[--alta:11rem]',
+        colonna: 'bg-primary text-white',
+        prezzo: 'text-2xl sm:text-4xl text-white',
+    },
+};
+
 function renderListino() {
-    const j = D.james, f = D.ifb;
-    document.getElementById('listino-card').innerHTML = `
-        <article class="relative overflow-hidden rounded-[2rem] bg-slate-950 text-white p-7 sm:p-8 shadow-2xl shadow-primary/30" data-reveal>
-            <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(circle at 100% 0%,rgba(127,19,236,.55),transparent 55%)" aria-hidden="true"></div>
-            <div class="relative">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <span class="inline-flex items-center gap-1.5 bg-secondary text-gray-900 text-[11px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full">${esc(j.sigla)}</span>
-                    <span class="inline-flex items-center gap-1 text-sm font-bold text-white/80"><span class="material-icons text-lg" aria-hidden="true">timer</span>${j.durata} minuti</span>
-                </div>
-                <h3 class="mt-4 text-3xl font-black uppercase tracking-tight">${esc(j.nome)}</h3>
-                <p class="mt-1 font-semibold text-secondary">${esc(j.coach)} · ${esc(j.quando)}</p>
-                ${tabellaPrezzi(j, true)}
-                <a href="#calendario" class="mt-6 w-full inline-flex items-center justify-center gap-2 bg-secondary text-gray-900 font-extrabold py-3.5 rounded-full hover:-translate-y-0.5 transition">
-                    <span class="material-icons text-xl" aria-hidden="true">calendar_month</span> Scegli il weekend</a>
-            </div>
-        </article>
-        <article class="rounded-[2rem] bg-white dark:bg-gray-800 border-2 border-teal-500/30 p-7 sm:p-8 sr-stagger-1" data-reveal>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <span class="inline-flex items-center gap-1.5 bg-teal-600 text-white text-[11px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full">
-                    <span class="material-icons text-sm" aria-hidden="true">nightlight</span> Lun–ven · sera</span>
-                <span class="inline-flex items-center gap-1 text-sm font-bold text-gray-500 dark:text-gray-400"><span class="material-icons text-lg" aria-hidden="true">timer</span>${f.durata} minuti</span>
-            </div>
-            <h3 class="mt-4 text-3xl font-black uppercase tracking-tight text-gray-900 dark:text-white">${esc(f.nome)}</h3>
-            <p class="mt-1 font-semibold text-teal-600 dark:text-teal-400">${esc(f.coach)} · ${esc(f.quando)}</p>
-            <div class="text-gray-900 dark:text-white">${tabellaPrezzi(f, false)}</div>
-            <a href="#calendario" class="mt-6 w-full inline-flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3.5 rounded-full hover:-translate-y-0.5 transition">
-                <span class="material-icons text-xl" aria-hidden="true">calendar_month</span> Scegli la sera</a>
-        </article>`;
+    for (const tipo of ['ifb', 'james']) {
+        document.getElementById(`listino-${tipo}`).innerHTML = scalaPrezzi(tipo);
+        document.querySelectorAll(`[data-durata="${tipo}"]`).forEach((el) => { el.textContent = D[tipo].durata; });
+        document.querySelectorAll(`[data-prezzo-da="${tipo}"]`).forEach((el) => { el.textContent = `${Math.min(...Object.values(D[tipo].prezzi))} €`; });
+    }
 }
 
 // ─── Calendario ───────────────────────────────────────────────────────────
@@ -191,8 +188,8 @@ function legenda() {
     const voce = (tipo, testo) => `<span class="inline-flex items-center gap-2 rounded-full ${T[tipo].chip} px-3 py-1.5 text-xs font-extrabold">
         <span class="w-2.5 h-2.5 rounded-full ${T[tipo].punto}" aria-hidden="true"></span>${testo}</span>`;
     return `<div class="mb-5 flex flex-wrap justify-center gap-2">
-        ${voce('james', `${esc(D.james.nome)} · sab e dom · ${D.james.durata} min`)}
-        ${voce('ifb', `${esc(D.ifb.nome)} · lun–ven sera · ${D.ifb.durata} min`)}
+        ${voce('ifb', `Coach IFB, lun–ven sera, ${D.ifb.durata} min`)}
+        ${voce('james', `James, sab e dom, ${D.james.durata} min`)}
     </div>`;
 }
 
@@ -255,16 +252,18 @@ function renderCalendario() {
         </div>
         ${legenda()}
 
-        <div class="lg:hidden">
+        <div class="lg:hidden" data-corpo="settimana">
             <div class="grid grid-cols-7 gap-1.5">${striscia}</div>
+            <div data-corpo="giorno">
             <div class="mt-5 mb-3">
                 <p class="text-sm font-black text-gray-900 dark:text-white">${dataLunga(iso(giorni[giornoScelto]))}</p>
                 <p class="text-xs font-bold ${T[tipoScelto].testo}">${esc(P.nome)} · ${esc(P.coach.charAt(0).toLowerCase() + P.coach.slice(1))} · ${P.durata} min</p>
             </div>
             ${contenutoGrande(giorni[giornoScelto], giornoScelto, stati[giornoScelto])}
+            </div>
         </div>
 
-        <div class="hidden lg:grid gap-2" style="grid-template-columns:6.5rem repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(${FASCE_TUTTE.length},minmax(7rem,auto))">
+        <div class="hidden lg:grid gap-2" data-corpo="settimana" style="grid-template-columns:6.5rem repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(${FASCE_TUTTE.length},minmax(7rem,auto))">
             ${testate}${etichette}${celle}
         </div>
 
@@ -274,15 +273,47 @@ function renderCalendario() {
         </p>`;
 }
 
+// Il contenuto nuovo entra dal lato verso cui ci si sta spostando (verso: 1 = avanti, -1 = indietro)
+const menoMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+function entra(corpo, verso) {
+    if (menoMovimento.matches || !verso) return;
+    cal.querySelectorAll(`[data-corpo="${corpo}"]`).forEach((el) => el.animate(
+        [{ opacity: 0, transform: `translateX(${verso * 36}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' },
+    ));
+}
+
+// Primo giorno da proporre per un tipo di personal: il primo già richiedibile o, se non c'è, il prossimo in programma
+function primoGiorno(tipo) {
+    for (let d = oggi; iso(d) <= D.al; d = piuGiorni(d, 1)) {
+        if (tipoDi((d.getDay() + 6) % 7) !== tipo) continue;
+        if (['libero', 'futuro'].includes(statoGiorno(d))) return d;
+    }
+    return null;
+}
+
+// "Scegli la sera" e "Scegli il weekend": stesso calendario, già aperto sul giorno giusto
+document.querySelectorAll('[data-vai]').forEach((a) => a.addEventListener('click', () => {
+    const d = primoGiorno(a.dataset.vai);
+    if (!d) return;
+    settimana = lunedi(d);
+    giornoScelto = (d.getDay() + 6) % 7;
+    renderCalendario();
+}));
+
 cal.addEventListener('click', (e) => {
     let b;
     if ((b = e.target.closest('[data-sett]'))) {
-        settimana = piuGiorni(settimana, 7 * Number(b.dataset.sett));
+        const verso = Number(b.dataset.sett);
+        settimana = piuGiorni(settimana, 7 * verso);
         giornoScelto = null;
         renderCalendario();
+        entra('settimana', verso);
     } else if ((b = e.target.closest('[data-giorno]'))) {
+        const verso = Math.sign(Number(b.dataset.giorno) - giornoScelto);
         giornoScelto = Number(b.dataset.giorno);
         renderCalendario();
+        entra('giorno', verso);
     } else if ((b = e.target.closest('[data-richiedi]'))) {
         const [data, fascia] = b.dataset.richiedi.split('|');
         apriRichiesta(data, fascia);

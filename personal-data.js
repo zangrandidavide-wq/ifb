@@ -8,6 +8,9 @@
 //  Se cambi numeri di atleti, fasce o sedi, aggiornali anche in supabase/personal.sql
 //  (e i prezzi in supabase/functions/avvisa-personal/index.ts).
 //
+//  regalo    → voucher "Regala un personal con James": quante sessioni si possono regalare. La durata è
+//              sessioni × durata, il valore è prezzo a persona × atleti × sessioni.
+//              Se cambi prezzi, durata o sessioni di James, aggiorna anche supabase/voucher.sql.
 //  fasce     → fasce orarie tra cui scegliere: lo slot preciso lo assegna IFB alla conferma.
 //  apertura  → quanti giorni prima si apre la richiesta di un giorno
 //              (7 = si può richiedere dalla settimana prima fino al giorno stesso).
@@ -27,6 +30,7 @@ window.PERSONAL_JAMES = {
         durata: 90,
         quando: 'Sabato e domenica',
         prezzi: { 1: 130, 2: 75, 3: 55, 4: 45, 6: 30 },
+        regalo: [1, 2, 3],
         fasce: [
             { id: 'mattina', nome: 'Mattina', ore: '9–13', icona: 'wb_sunny' },
             { id: 'pomeriggio', nome: 'Pomeriggio', ore: '13–18', icona: 'light' },
