@@ -117,6 +117,7 @@ Si fa tutto da <https://ifollowbv.it/gestione-voucher.html>, con gli stessi acco
 4. Dopo l'allenamento: **Segna come usato**.
 
 ## Se cambi qualcosa
+- Foto di un coach: `npm run build:volti`, poi la versione in `voltoCoach` (`voucher-grafica.js`) e i passaggi del disegno, qui sotto.
 - Prezzi, durate o sessioni: `personal-data.js` **e** `supabase/voucher.sql` (da rieseguire).
 - Allenatori: aggiungi o togli la riga in `allenatori` (`personal-data.js`) **e** in `supabase/voucher.sql` (da rieseguire).
   Per uno nuovo serve anche la foto: `staff-mini/<id>.webp`, la sua riga in `build/volti.js` e `npm run build:volti`.

@@ -4,7 +4,7 @@
 // La versione delle librerie è fissata: aggiornarla di proposito, non lasciarla flottare.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, dataOra, esc } from './config.js';
-import { voucherSvg, voucherPdf, durataTesto, giornoTesto } from '../voucher-grafica.js?v=2026-12-23';
+import { voucherSvg, voucherPdf, voltoCoach, durataTesto, giornoTesto } from '../voucher-grafica.js?v=2026-12-23b';
 
 const RESVG = 'https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2';
 const { sedi: SEDI } = window.PERSONAL_JAMES;
@@ -19,7 +19,7 @@ const dialog = $('dlg-voucher');
 let voucher = [];
 let filtro = 'aperti';
 
-const foto = (v) => `staff-mini/volti/${encodeURIComponent(v.coach)}.jpg`;
+const foto = (v) => voltoCoach(v.coach);
 const fissati = (v) => v.appuntamenti.filter(Boolean);
 const plurale = (n, uno, tanti) => (n === 1 ? `1 ${uno}` : `${n} ${tanti}`);
 

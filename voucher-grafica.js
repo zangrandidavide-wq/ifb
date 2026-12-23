@@ -32,6 +32,11 @@ function aCapo(testo, perRiga, righe) {
     return tagliate;
 }
 
+// Volto del coach. Le immagini restano in cache un anno: se cambi una foto, cambia la versione qui
+export function voltoCoach(id) {
+    return `staff-mini/volti/${encodeURIComponent(id)}.jpg?v=2026-12-23`;
+}
+
 // Minuti in ore, come si dicono: 60 → "1 ora", 90 → "1,5 ore"
 export function durataTesto(minuti) {
     const ore = Math.round(minuti / 6) / 10;
