@@ -1,6 +1,7 @@
 // Disegno del voucher regalo per un personal: un biglietto in SVG, 1200 × 600.
-// È usato in due posti, così il voucher è sempre lo stesso:
+// È usato in tre posti, così il voucher è sempre lo stesso:
 //  - personal-regalo.js: anteprima dal vivo nella pagina e nella finestra di creazione;
+//  - tornei/gestione-voucher.js: biglietto da scaricare nella pagina Gestione voucher;
 //  - supabase/functions/voucher-regalo/index.ts: immagine PNG allegata all'email
 //    (ne contiene una copia: se cambi il disegno lancia "npm run build:voucher" e ripubblica la funzione).
 // Solo testo e forme, niente DOM né font da misurare: deve funzionare anche fuori dal browser.
@@ -31,15 +32,54 @@ function aCapo(testo, perRiga, righe) {
     return tagliate;
 }
 
-// v: { per, da, dedica, sessioni, minuti, atleti, valore, codice, coach_nome, foto }
+// Minuti in ore, come si dicono: 60 → "1 ora", 90 → "1,5 ore"
+export function durataTesto(minuti) {
+    const ore = Math.round(minuti / 6) / 10;
+    return `${String(ore).replace('.', ',')} ${ore === 1 ? 'ora' : 'ore'}`;
+}
+
+// "2027-01-16" → ["Sabato", "16 gennaio"]
+export function giornoTesto(data) {
+    const [a, m, g] = data.split('-').map(Number);
+    return [['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'][new Date(Date.UTC(a, m - 1, g)).getUTCDay()],
+        `${g} ${['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'][m - 1]}`];
+}
+
+// Parte destra del biglietto: la durata e, quando sono stati fissati, gli appuntamenti. Il prezzo non compare mai.
+function tagliando(v, poster, testo) {
+    const riga = (y, stile, size, colore, t) => `<text x="1025" y="${y}" ${stile} font-size="${size}" fill="${colore}" text-anchor="middle">${pulisci(t)}</text>`;
+    const durata = durataTesto(v.minuti);
+    const persone = v.atleti === 1 ? '1 atleta' : `${v.atleti} atleti`;
+    const chi = v.sessioni > 1 ? `${v.sessioni} sessioni, ${persone}` : `per ${persone}`;
+    const app = Array.from({ length: v.sessioni }, (_, i) => v.appuntamenti?.[i] || null);
+    if (!app.some(Boolean)) {
+        return riga(110, testo, 30, NOTTE, 'Vale') + riga(256, poster, corpo(durata, 290, 142, 0.44), NOTTE, durata)
+            + riga(336, testo, 28, NOTTE, chi) + riga(376, testo, 24, NOTTE, 'campo incluso');
+    }
+    const testa = riga(66, testo, 24, NOTTE, 'Vale') + riga(142, poster, corpo(durata, 270, 72, 0.44), NOTTE, durata) + riga(180, testo, 22, NOTTE, chi);
+    if (v.sessioni === 1) {
+        const [giorno, data] = giornoTesto(app[0].data);
+        return testa + riga(258, poster, 46, VIOLA, giorno) + riga(316, poster, corpo(data, 290, 50, 0.47), VIOLA, data)
+            + riga(374, poster, 46, NOTTE, `ore ${app[0].ora}`) + (app[0].sede ? riga(424, testo, 28, NOTTE, `a ${app[0].sede}`) : '');
+    }
+    const passo = v.sessioni === 2 ? 104 : 78;
+    return testa + app.map((a, i) => {
+        const y = (v.sessioni === 2 ? 256 : 238) + i * passo;
+        if (!a) return riga(y + 14, testo, 22, NOTTE, `Sessione ${i + 1}: da fissare`);
+        const [giorno, data] = giornoTesto(a.data);
+        const quando = `${giorno.slice(0, 3)} ${data}`;
+        return riga(y, poster, corpo(quando, 290, 36, 0.47), VIOLA, quando) + riga(y + 30, testo, 22, NOTTE, `ore ${a.ora}${a.sede ? `, ${a.sede}` : ''}`);
+    }).join('');
+}
+
+// v: { per, da, dedica, sessioni, minuti, atleti, codice, coach_nome, foto, appuntamenti }
+// appuntamenti: uno per sessione, { data: "AAAA-MM-GG", ora: "HH:MM", sede } oppure null se da fissare
 // foto: indirizzo (o data URI) del volto quadrato del coach; senza foto resta il sole   id: prefisso unico se ce n'è più d'uno nella pagina
 export function voucherSvg(v, id = 'voucher') {
     const per = (v.per || '').trim() || 'chi vuoi tu';
     const da = (v.da || '').trim();
     const coach = `con ${v.coach_nome || 'James Martins'}`;
     const dedica = aCapo((v.dedica || '').trim(), 24, 4);
-    const valore = `${v.valore} €`;
-    const persone = v.atleti === 1 ? '1 atleta' : `${v.atleti} atleti`;
     const poster = `font-family="Anton"`;
     const testo = `font-family="Lexend" font-weight="700"`;
     const raggi = Array.from({ length: 12 }, (_, i) => {
@@ -50,7 +90,7 @@ export function voucherSvg(v, id = 'voucher') {
     const maglie = [...Array.from({ length: 9 }, (_, i) => `M${600 + i * 27} ${352 - i * 3}V${440 - i * 3}`),
         ...Array.from({ length: 3 }, (_, i) => `M580 ${376 + i * 22}L850 ${346 + i * 22}`)].join('');
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="${pulisci(`Voucher per ${per}: personal ${coach}, ${v.minuti} minuti, valore ${valore}`)}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="${pulisci(`Voucher per ${per}: personal ${coach}, ${durataTesto(v.minuti)}`)}">
 <defs>
 <clipPath id="${id}-b"><path d="M40 0H826A24 24 0 0 0 874 0H1160A40 40 0 0 1 1200 40V560A40 40 0 0 1 1160 600H874A24 24 0 0 0 826 600H40A40 40 0 0 1 0 560V40A40 40 0 0 1 40 0Z"/></clipPath>
 <clipPath id="${id}-s"><rect x="850" width="350" height="600"/></clipPath>
@@ -86,11 +126,7 @@ ${da ? `<text x="56" y="566" ${poster} font-size="${corpo(`da ${da}`, 460, 44, 0
 <rect x="850" width="350" height="600" fill="${ORO}"/>
 <g fill="#ffbf1f" opacity=".6">${raggi}</g>
 </g>
-<text x="1025" y="82" ${testo} font-size="30" fill="${NOTTE}" text-anchor="middle">Vale</text>
-<text x="1025" y="232" ${poster} font-size="${corpo(valore, 290, 142, 0.44)}" fill="${NOTTE}" text-anchor="middle">${pulisci(valore)}</text>
-<text x="1025" y="330" ${poster} font-size="58" fill="${VIOLA}" text-anchor="middle">${pulisci(v.minuti)} minuti</text>
-<text x="1025" y="382" ${testo} font-size="28" fill="${NOTTE}" text-anchor="middle">${v.sessioni > 1 ? `${v.sessioni} sessioni, ${persone}` : `per ${persone}`}</text>
-<text x="1025" y="418" ${testo} font-size="24" fill="${NOTTE}" text-anchor="middle">campo incluso</text>
+${tagliando(v, poster, testo)}
 <rect x="888" y="474" width="274" height="72" rx="36" fill="${NOTTE}"/>
 <text x="1025" y="523" ${poster} font-size="36" letter-spacing="2" fill="#fff" text-anchor="middle">${pulisci(v.codice || 'IL TUO CODICE')}</text>
 <path d="M850 44V560" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 20"/>

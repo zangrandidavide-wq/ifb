@@ -3,7 +3,7 @@
 // Il voucher va alla funzione crea_voucher() su Supabase (supabase/voucher.sql), che calcola il valore,
 // genera il codice e fa partire l'email a IFB. Sul sito non si paga: il voucher si attiva dopo il pagamento.
 import { rpc, esc } from './tornei/config.js';
-import { voucherSvg } from './voucher-grafica.js?v=2026-12-22b';
+import { voucherSvg } from './voucher-grafica.js?v=2026-12-23';
 
 const { ifb: IFB, james: JAMES } = window.PERSONAL_JAMES;
 // Tutti gli allenatori, ognuno con il listino del suo tipo di personal
@@ -32,7 +32,7 @@ function disegna(dove, v, id) {
 const esempio = document.getElementById('regalo-esempio');
 const mostraEsempio = ({ id, nome, listino }) => disegna(esempio, {
     per: 'Giulia', da: 'Marco', dedica: 'Adesso niente più scuse sul bagher!',
-    sessioni: 1, minuti: listino.durata, atleti: 1, valore: valoreDi(listino, 1, 1), coach_nome: nome, foto: foto(id),
+    sessioni: 1, minuti: listino.durata, atleti: 1, coach_nome: nome, foto: foto(id),
 }, 'esempio');
 mostraEsempio(COACH[0]);
 
