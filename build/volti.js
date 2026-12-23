@@ -9,7 +9,7 @@ const fs = require('fs');
 const VOLTI = {
     arcaini: [203, 38, 200], bernini: [220, 96, 304], cappadonna: [236, 48, 207], ceccoli: [150, 19, 265],
     latini: [210, 41, 214], lucca: [194, 156, 295], mannino: [268, 84, 290], passi: [203, 62, 229],
-    pesce: [243, 62, 304], verrigni: [217, 67, 279], zangrandi: [207, 164, 297], james: [381, 313, 573],
+    pesce: [243, 62, 304], verrigni: [217, 67, 279], zangrandi: [207, 164, 297], james: [402, 74, 398],
 };
 const LATO = 400, dir = path.join(__dirname, '../staff-mini');
 fs.mkdirSync(path.join(dir, 'volti'), { recursive: true });
