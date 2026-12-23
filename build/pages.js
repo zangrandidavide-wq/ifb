@@ -58,6 +58,23 @@ function page(colors, extra = {}, plugins = ALL_PLUGINS) {
     };
 }
 
+// Pannelli di gestione: niente dark mode a classe e raggi standard di Tailwind
+const GESTIONE = {
+    plugins: ['forms'],
+    theme: {
+        extend: {
+            colors: {
+                'primary': '#7f13ec',
+                'primary-dark': '#5e0eb3',
+                'secondary': '#FFD700',
+                'background-light': '#f7f6f8',
+                'stage': '#120b1a',
+            },
+            fontFamily: FONT,
+        },
+    },
+};
+
 module.exports = {
     'IFB_corsi': page({ ...BASE_COLORS, ...ACCENT, ...SAND }, {
         keyframes: {
@@ -97,22 +114,9 @@ module.exports = {
 
     'federali': page({ ...BASE_COLORS, ...ACCENT }),
 
-    // Pannello di gestione: niente dark mode a classe e raggi standard di Tailwind
-    'gestione-tornei': {
-        plugins: ['forms'],
-        theme: {
-            extend: {
-                colors: {
-                    'primary': '#7f13ec',
-                    'primary-dark': '#5e0eb3',
-                    'secondary': '#FFD700',
-                    'background-light': '#f7f6f8',
-                    'stage': '#120b1a',
-                },
-                fontFamily: FONT,
-            },
-        },
-    },
+    'gestione-tornei': GESTIONE,
+
+    'gestione-voucher': GESTIONE,
 
     'glossario': page({ ...BASE_COLORS, ...SAND }, {
         keyframes: {

@@ -3,13 +3,22 @@
 Progetto Supabase: `gwqtkuwfipgvegeipygh`. Da fare una volta sola, **in quest'ordine**.
 Servono i secret già impostati per `avvisa-personal` (vedi il README in quella cartella).
 
-## 1. Database
+Se il voucher funziona già e stai solo aggiornando alla versione con data, ora e sede: crea l'account del punto 1,
+riesegui `voucher.sql`, pubblica il sito e ripubblica la funzione (`voucher-regalo` → **Code**, incolla il nuovo
+`index.ts` → **Deploy updates**). Secret e webhook restano come sono.
+
+## 1. Account e database
+Per far entrare `ifollowbv@gmail.com` nella gestione serve il suo account: Supabase → **Authentication** → **Users**.
+Se non c'è, **Add user** → **Create new user**, email, una password e **Auto Confirm User** attivo.
+
 Supabase → **SQL Editor** → incolla ed esegui `supabase/voucher.sql`.
+In fondo deve comparire "Tutto pronto: ifollowbv@gmail.com ha accesso". L'account può entrare in Gestione voucher
+**e** in Gestione tornei.
 
 ## 2. Sito
 Il sito dev'essere pubblicato: la funzione scarica da lì i font del voucher (`fonts/voucher-anton.ttf` e
 `fonts/voucher-lexend.ttf`) e le foto dei coach (`staff-mini/volti/*.jpg`). Se mancano i font, l'email parte lo stesso
-ma senza immagine; se manca una foto, il voucher esce senza foto.
+ma senza voucher; se manca una foto, il voucher esce senza foto.
 
 ## 3. Edge Function `voucher-regalo`
 
@@ -41,6 +50,9 @@ ci sono già, se le email dei personal arrivano. Puoi controllarlo in **Edge Fun
 L'email arriva a `ifollowbv@gmail.com`. Solo se vuoi altri indirizzi aggiungi il secret `VOUCHER_DESTINATARI`,
 con tutti gli indirizzi separati da virgola (compreso `ifollowbv@gmail.com`).
 
+L'email con data, ora e sede arriva a chi ha preso il voucher e, in copia nascosta, agli indirizzi di
+`PERSONAL_DESTINATARI`. Se per i voucher ne vuoi altri, aggiungi il secret `CONFERMA_DESTINATARI`.
+
 ## 4. Database Webhook
 
 È il collegamento che avvisa la funzione ogni volta che nasce un voucher. Ne esiste già uno uguale per i personal,
@@ -69,7 +81,7 @@ con tutti gli indirizzi separati da virgola (compreso `ifollowbv@gmail.com`).
 
 ## 5. Prova
 1. Apri <https://ifollowbv.it/personal.html#regala>, premi **Crea il voucher** e compila con i tuoi dati.
-2. Entro un minuto deve arrivare a `ifollowbv@gmail.com` l'email "Voucher IFB-…" (o "JM-…" se è con James), con l'immagine del voucher.
+2. Entro un minuto deve arrivare a `ifollowbv@gmail.com` l'email "Voucher IFB-…" (o "JM-…" se è con James), con il voucher in PDF allegato.
    Guarda anche nello spam.
 3. In **Table Editor** → `personal_voucher` trovi la riga di prova: puoi cancellarla.
 
@@ -82,7 +94,8 @@ con tutti gli indirizzi separati da virgola (compreso `ifollowbv@gmail.com`).
 | Risposta `401` con scritto "Non autorizzato" | `x-webhook-secret` è diverso dal secret `WEBHOOK_SECRET` |
 | Risposta `401` con un altro messaggio (per esempio "Invalid JWT") | La riga di autorizzazione del webhook. Se è uguale a quella di `avvisa-personal`, nelle impostazioni della funzione controlla che **Verify JWT** sia come in `avvisa-personal` |
 | Nei Logs c'è "Resend" con un numero | La chiave `RESEND_API_KEY` o il mittente `PERSONAL_FROM` |
-| L'email arriva senza immagine | Nei Logs cerca "Immagine del voucher": di solito i font sul sito non erano raggiungibili |
+| In Gestione voucher l'email non parte | La funzione non è stata ripubblicata, oppure **Verify JWT** rifiuta l'accesso: si può spegnere, perché la funzione controlla da sola chi chiama |
+| L'email arriva senza PDF | Nei Logs cerca "Immagine del voucher": di solito i font sul sito non erano raggiungibili |
 
 I **Logs** sono in **Edge Functions** → `voucher-regalo` → **Logs**.
 
@@ -95,13 +108,18 @@ npx supabase functions deploy voucher-regalo --project-ref gwqtkuwfipgvegeipygh
 ```
 
 ## Uso di tutti i giorni
-1. Arriva l'email con il voucher, stato `da_attivare`: si contatta chi lo regala per il pagamento.
-2. Pagato: si inoltra l'immagine e si cambia lo stato in `attivo`.
-3. Quando il voucher viene usato si cerca il codice nella tabella e si mette `usato`.
+Si fa tutto da <https://ifollowbv.it/gestione-voucher.html>, con gli stessi account di Gestione tornei.
+
+1. Arriva l'email con il voucher: il pulsante **Gestisci voucher** apre la sua scheda.
+2. Pagato: **Segna come pagato**, poi **Scarica il biglietto in PDF** (ancora senza data) e mandalo a chi l'ha preso.
+3. Concordati giorno e ora: inserisci data, ora e sede, **Conferma appuntamento**, poi **Invia il biglietto per email**.
+   Se cambiano, si correggono e si invia di nuovo.
+4. Dopo l'allenamento: **Segna come usato**.
 
 ## Se cambi qualcosa
 - Prezzi, durate o sessioni: `personal-data.js` **e** `supabase/voucher.sql` (da rieseguire).
 - Allenatori: aggiungi o togli la riga in `allenatori` (`personal-data.js`) **e** in `supabase/voucher.sql` (da rieseguire).
   Per uno nuovo serve anche la foto: `staff-mini/<id>.webp`, la sua riga in `build/volti.js` e `npm run build:volti`.
+- Sedi: `sedi` in `personal-data.js` **e** `supabase/voucher.sql` (da rieseguire).
 - Disegno (`voucher-grafica.js`): lancia `npm run build:voucher`, che lo copia in `index.ts`, pubblica il sito e poi
   ripubblica la funzione (apri `voucher-regalo` → **Code**, incolla il nuovo `index.ts` → **Deploy updates**).

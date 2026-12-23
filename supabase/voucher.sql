@@ -4,8 +4,10 @@
 -- Come funziona:
 --  - la pagina chiama crea_voucher() con la chiave pubblica (anon): la funzione controlla i dati, calcola il valore,
 --    genera il codice e salva il voucher come 'da_attivare' (sul sito non si paga nulla);
---  - quando IFB riceve il pagamento, in Table Editor si cambia lo stato in 'attivo'; dopo l'allenamento in 'usato';
---  - la tabella non è leggibile né modificabile con la chiave pubblica (RLS attiva, nessuna regola per anon);
+--  - gli organizzatori (tabella tornei_organizzatori, gli stessi di gestione-tornei.html) lo gestiscono da
+--    gestione-voucher.html: pagato → 'attivo', data, ora e sede di ogni sessione, dopo l'allenamento 'usato';
+--  - la tabella non è leggibile con la chiave pubblica; gli organizzatori la leggono ma la modificano solo
+--    con gestisci_voucher() e voucher_inviato(), che controllano i dati;
 --  - l'email con il voucher la manda la Edge Function voucher-regalo, chiamata da un Database Webhook
 --    (vedi supabase/functions/voucher-regalo/README.md).
 
@@ -29,6 +31,11 @@ create table if not exists public.personal_voucher (
 -- Allenatore scelto (aggiunto dopo: i voucher già creati sono tutti con James)
 alter table public.personal_voucher add column if not exists coach      text not null default 'james';
 alter table public.personal_voucher add column if not exists coach_nome text not null default 'James Martins';
+
+-- Appuntamenti: uno per sessione, in ordine. { "data": "AAAA-MM-GG", "ora": "HH:MM", "sede": "Pero" o null },
+-- oppure null per una sessione ancora da fissare. "inviato" è quando è partita l'email con questi appuntamenti.
+alter table public.personal_voucher add column if not exists appuntamenti jsonb not null default '[]'::jsonb;
+alter table public.personal_voucher add column if not exists inviato timestamptz;
 
 create index if not exists personal_voucher_email_idx on public.personal_voucher (email, creato);
 
@@ -149,4 +156,127 @@ $$;
 revoke all on function public.crea_voucher(int, int, text, text, text, text, text, text, boolean, text) from public;
 grant execute on function public.crea_voucher(int, int, text, text, text, text, text, text, boolean, text) to anon, authenticated;
 
+-- ─── Gestione (gestione-voucher.html) ───────────────────────────────────────
+
+create or replace function public.voucher_organizzatore() returns boolean
+language sql stable security definer set search_path = public
+as $$ select exists (select 1 from tornei_organizzatori where user_id = auth.uid()) $$;
+
+revoke all on function public.voucher_organizzatore() from public, anon;
+grant execute on function public.voucher_organizzatore() to authenticated;
+
+grant select on public.personal_voucher to authenticated;
+drop policy if exists "Gli organizzatori leggono i voucher" on public.personal_voucher;
+create policy "Gli organizzatori leggono i voucher" on public.personal_voucher
+    for select to authenticated using ((select public.voucher_organizzatore()));
+
+-- Cambia stato e/o appuntamenti; quello che non si passa (null) resta com'è
+create or replace function public.gestisci_voucher(
+    p_id            uuid,
+    p_stato         text default null,
+    p_appuntamenti  jsonb default null
+) returns public.personal_voucher
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v      personal_voucher;
+    a      jsonb;
+    v_app  jsonb := '[]'::jsonb;
+    v_data text;
+    v_ora  text;
+    v_sede text;
+begin
+    if not voucher_organizzatore() then
+        raise exception 'Questo account non può gestire i voucher.' using errcode = 'P0001';
+    end if;
+    select * into v from personal_voucher where id = p_id for update;
+    if not found then
+        raise exception 'Voucher non trovato.' using errcode = 'P0001';
+    end if;
+
+    if p_stato is not null then
+        if p_stato not in ('da_attivare', 'attivo', 'usato', 'annullato') then
+            raise exception 'Stato non valido.' using errcode = 'P0001';
+        end if;
+        v.stato := p_stato;
+    end if;
+
+    if p_appuntamenti is not null then
+        if v.stato <> 'attivo' then
+            raise exception 'Per fissare un appuntamento il voucher deve essere pagato e attivo.' using errcode = 'P0001';
+        end if;
+        if jsonb_typeof(p_appuntamenti) <> 'array' or jsonb_array_length(p_appuntamenti) <> v.sessioni then
+            raise exception 'Gli appuntamenti non corrispondono alle sessioni del voucher.' using errcode = 'P0001';
+        end if;
+        for a in select value from jsonb_array_elements(p_appuntamenti) with ordinality order by ordinality loop
+            if jsonb_typeof(a) = 'null' then
+                v_app := v_app || 'null'::jsonb;
+                continue;
+            end if;
+            v_data := coalesce(a->>'data', '');
+            v_ora  := coalesce(a->>'ora', '');
+            v_sede := nullif(a->>'sede', '');
+            if v_data !~ '^20[0-9]{2}-[0-9]{2}-[0-9]{2}$' or v_ora !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+                raise exception 'Inserisci sia la data sia l''ora.' using errcode = 'P0001';
+            end if;
+            begin
+                perform v_data::date;
+            exception when others then
+                raise exception 'La data non esiste.' using errcode = 'P0001';
+            end;
+            -- Stesse sedi di personal-data.js
+            if v_sede is not null and v_sede not in ('Basiglio', 'Pero', 'Corsico') then
+                raise exception 'Scegli una sede dall''elenco.' using errcode = 'P0001';
+            end if;
+            v_app := v_app || jsonb_build_array(jsonb_build_object('data', v_data, 'ora', v_ora, 'sede', v_sede));
+        end loop;
+        -- Appuntamenti cambiati: l'email già partita non vale più
+        if v_app is distinct from v.appuntamenti then
+            v.inviato := null;
+        end if;
+        v.appuntamenti := v_app;
+    end if;
+
+    update personal_voucher set stato = v.stato, appuntamenti = v.appuntamenti, inviato = v.inviato where id = p_id;
+    return v;
+end;
+$$;
+
+revoke all on function public.gestisci_voucher(uuid, text, jsonb) from public, anon;
+grant execute on function public.gestisci_voucher(uuid, text, jsonb) to authenticated;
+
+-- La chiama la Edge Function dopo aver spedito l'email con gli appuntamenti
+create or replace function public.voucher_inviato(p_id uuid) returns timestamptz
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare v_quando timestamptz;
+begin
+    if not voucher_organizzatore() then
+        raise exception 'Questo account non può gestire i voucher.' using errcode = 'P0001';
+    end if;
+    update personal_voucher set inviato = now() where id = p_id returning inviato into v_quando;
+    return v_quando;
+end;
+$$;
+
+revoke all on function public.voucher_inviato(uuid) from public, anon;
+grant execute on function public.voucher_inviato(uuid) to authenticated;
+
+-- Accesso per ifollowbv@gmail.com. L'account va creato prima in Authentication → Users: se non c'è ancora,
+-- qui non succede nulla e basta rieseguire il file dopo averlo creato.
+insert into public.tornei_organizzatori (user_id, nome)
+select u.id, 'IFB' from auth.users u
+where lower(u.email) = 'ifollowbv@gmail.com'
+  and not exists (select 1 from public.tornei_organizzatori o where o.user_id = u.id);
+
 notify pgrst, 'reload schema';
+
+-- Risultato mostrato alla fine: dice se ifollowbv@gmail.com può entrare
+select case when exists (
+    select 1 from public.tornei_organizzatori o join auth.users u on u.id = o.user_id where lower(u.email) = 'ifollowbv@gmail.com'
+) then 'Tutto pronto: ifollowbv@gmail.com ha accesso'
+  else 'Voucher pronti, ma manca l''account ifollowbv@gmail.com: crealo in Authentication → Users e riesegui questo file' end as esito;

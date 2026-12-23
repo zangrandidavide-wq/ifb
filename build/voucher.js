@@ -12,7 +12,7 @@ const FINE = '// ─── Fine del disegno ───';
 const leggi = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const disegno = leggi(path.join(radice, 'voucher-grafica.js'))
     .replace(/^(\/\/.*\n)+/, '')              // commento iniziale, che riguarda il sito
-    .replace('export function voucherSvg', 'function voucherSvg')
+    .replace(/^export (async )?function /gm, '$1function ')
     .trim();
 const codice = leggi(funzione);
 const a = codice.indexOf(INIZIO), b = codice.indexOf(FINE);
