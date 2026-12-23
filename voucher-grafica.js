@@ -2,9 +2,9 @@
 // È usato in tre posti, così il voucher è sempre lo stesso:
 //  - personal-regalo.js: anteprima dal vivo nella pagina e nella finestra di creazione;
 //  - tornei/gestione-voucher.js: biglietto da scaricare nella pagina Gestione voucher;
-//  - supabase/functions/voucher-regalo/index.ts: immagine PNG allegata all'email
+//  - supabase/functions/voucher-regalo/index.ts: PDF allegato all'email e immagine in vista
 //    (ne contiene una copia: se cambi il disegno lancia "npm run build:voucher" e ripubblica la funzione).
-// Solo testo e forme, niente DOM né font da misurare: deve funzionare anche fuori dal browser.
+// Il disegno è solo testo e forme, niente DOM né font da misurare: deve funzionare anche fuori dal browser.
 
 const VIOLA = '#7f13ec', VIOLA_SCURO = '#5e0eb3', ORO = '#FFD700', NOTTE = '#191022', ROSA = '#ff4fa3', SABBIA = '#ffe9b8';
 const pulisci = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -131,4 +131,45 @@ ${tagliando(v, poster, testo)}
 <text x="1025" y="523" ${poster} font-size="36" letter-spacing="2" fill="#fff" text-anchor="middle">${pulisci(v.codice || 'IL TUO CODICE')}</text>
 <path d="M850 44V560" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 20"/>
 </g></svg>`;
+}
+
+// PDF di una pagina (larga come un A4) con il biglietto già disegnato.
+// pixel: RGBA opachi, cioè disegnati con uno sfondo pieno
+export async function voucherPdf(pixel, larghezza, altezza) {
+    const rgb = new Uint8Array(larghezza * altezza * 3);
+    for (let i = 0, j = 0; j < rgb.length; i += 4) {
+        rgb[j++] = pixel[i];
+        rgb[j++] = pixel[i + 1];
+        rgb[j++] = pixel[i + 2];
+    }
+    const zip = new Uint8Array(await new Response(new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+    const w = 595.28, h = +(w * altezza / larghezza).toFixed(2);
+    const disegna = `q ${w} 0 0 ${h} 0 0 cm /V Do Q`;
+    const oggetti = [
+        ['<</Type/Catalog/Pages 2 0 R>>'],
+        ['<</Type/Pages/Kids[3 0 R]/Count 1>>'],
+        [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</V 4 0 R>>>>/Contents 5 0 R>>`],
+        [`<</Type/XObject/Subtype/Image/Width ${larghezza}/Height ${altezza}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode/Length ${zip.length}>>\nstream\n`, zip, '\nendstream'],
+        [`<</Length ${disegna.length}>>\nstream\n${disegna}\nendstream`],
+    ];
+    const pezzi = [], inizi = [];
+    let lungo = 0;
+    const scrivi = (x) => {
+        const b = typeof x === 'string' ? new TextEncoder().encode(x) : x;
+        pezzi.push(b);
+        lungo += b.length;
+    };
+    scrivi('%PDF-1.4\n');
+    oggetti.forEach((parti, i) => {
+        inizi.push(lungo);
+        scrivi(`${i + 1} 0 obj\n`);
+        parti.forEach(scrivi);
+        scrivi('\nendobj\n');
+    });
+    const xref = lungo;
+    scrivi(`xref\n0 6\n0000000000 65535 f \n${inizi.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+    const pdf = new Uint8Array(lungo);
+    let qui = 0;
+    for (const b of pezzi) { pdf.set(b, qui); qui += b.length; }
+    return pdf;
 }

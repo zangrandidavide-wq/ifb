@@ -1,6 +1,6 @@
 // Email con il voucher regalo per un personal (tabella personal_voucher).
 // La chiama il Database Webhook "voucher-regalo" (INSERT su personal_voucher): vedi README.md qui accanto.
-// Il voucher è un'immagine PNG, in vista nell'email e allegata. Nelle email non compare mai il prezzo.
+// Il voucher è un PDF allegato, con la stessa immagine in vista nell'email. Nelle email non compare mai il prezzo.
 //
 // La chiama anche gestione-voucher.html, con l'accesso dell'organizzatore e { azione: 'conferma', id }: manda il
 // biglietto con data, ora e sede a chi ha preso il voucher e, in copia nascosta, a IFB.
@@ -154,6 +154,47 @@ ${tagliando(v, poster, testo)}
 <path d="M850 44V560" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 20"/>
 </g></svg>`;
 }
+
+// PDF di una pagina (larga come un A4) con il biglietto già disegnato.
+// pixel: RGBA opachi, cioè disegnati con uno sfondo pieno
+async function voucherPdf(pixel, larghezza, altezza) {
+    const rgb = new Uint8Array(larghezza * altezza * 3);
+    for (let i = 0, j = 0; j < rgb.length; i += 4) {
+        rgb[j++] = pixel[i];
+        rgb[j++] = pixel[i + 1];
+        rgb[j++] = pixel[i + 2];
+    }
+    const zip = new Uint8Array(await new Response(new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+    const w = 595.28, h = +(w * altezza / larghezza).toFixed(2);
+    const disegna = `q ${w} 0 0 ${h} 0 0 cm /V Do Q`;
+    const oggetti = [
+        ['<</Type/Catalog/Pages 2 0 R>>'],
+        ['<</Type/Pages/Kids[3 0 R]/Count 1>>'],
+        [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</V 4 0 R>>>>/Contents 5 0 R>>`],
+        [`<</Type/XObject/Subtype/Image/Width ${larghezza}/Height ${altezza}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode/Length ${zip.length}>>\nstream\n`, zip, '\nendstream'],
+        [`<</Length ${disegna.length}>>\nstream\n${disegna}\nendstream`],
+    ];
+    const pezzi = [], inizi = [];
+    let lungo = 0;
+    const scrivi = (x) => {
+        const b = typeof x === 'string' ? new TextEncoder().encode(x) : x;
+        pezzi.push(b);
+        lungo += b.length;
+    };
+    scrivi('%PDF-1.4\n');
+    oggetti.forEach((parti, i) => {
+        inizi.push(lungo);
+        scrivi(`${i + 1} 0 obj\n`);
+        parti.forEach(scrivi);
+        scrivi('\nendobj\n');
+    });
+    const xref = lungo;
+    scrivi(`xref\n0 6\n0000000000 65535 f \n${inizi.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+    const pdf = new Uint8Array(lungo);
+    let qui = 0;
+    for (const b of pezzi) { pdf.set(b, qui); qui += b.length; }
+    return pdf;
+}
 // ─── Fine del disegno ───
 
 async function scarica(url: string) {
@@ -186,12 +227,15 @@ async function volto(coach: unknown) {
     }
 }
 
-async function immagine(r: Record<string, unknown>) {
+// Il biglietto come PDF da allegare e come immagine PNG da mostrare nell'email
+async function biglietto(r: Record<string, unknown>) {
     const [fontBuffers, foto] = await Promise.all([prepara(), volto(r.coach || 'james')]);
-    return new Resvg(voucherSvg({ ...r, foto }), {
+    const disegno = new Resvg(voucherSvg({ ...r, foto }), {
+        background: '#fff',
         fitTo: { mode: 'width', value: 1200 },   // più grande rischia di superare il tempo di calcolo concesso da Supabase
         font: { fontBuffers, defaultFontFamily: 'Lexend' },
-    }).render().asPng();
+    }).render();
+    return { pdf: await voucherPdf(disegno.pixels, disegno.width, disegno.height), png: disegno.asPng() };
 }
 
 const CORS = {
@@ -200,7 +244,10 @@ const CORS = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const elenco = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
-const allegato = (r, png: Uint8Array) => ({ filename: `voucher-${r.codice}.png`, content: encodeBase64(png), content_id: 'voucher' });
+const allegati = (r, { pdf, png }: { pdf: Uint8Array; png: Uint8Array }) => [
+    { filename: `voucher-${r.codice}.pdf`, content: encodeBase64(pdf), content_type: 'application/pdf' },
+    { filename: 'voucher.png', content: encodeBase64(png), content_type: 'image/png', content_id: 'voucher' },   // in vista nell'email
+];
 
 const spedisci = (email: Record<string, unknown>) => fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -229,9 +276,9 @@ async function conferma(req: Request, id: string) {
     const fissati = (r.appuntamenti || []).filter(Boolean);
     if (r.stato !== 'attivo' || !fissati.length) return rispondi(400, { errore: 'Prima conferma almeno un appuntamento.' });
 
-    let png: Uint8Array;
+    let voucher: { pdf: Uint8Array; png: Uint8Array };
     try {
-        png = await immagine(r);
+        voucher = await biglietto(r);
     } catch (e) {
         console.error('Immagine del voucher', e);
         return rispondi(502, { errore: 'Non sono riuscito a disegnare il biglietto: l\'email non è partita. Riprova tra poco.' });
@@ -243,7 +290,7 @@ async function conferma(req: Request, id: string) {
         return [titolo, a ? `${giornoTesto(a.data).join(' ')} ${a.data.slice(0, 4)}, ore ${a.ora}${a.sede ? `, ${a.sede}` : ''}` : 'da fissare'];
     });
     righe.push(['Allenatore', coach], ['Durata', durataTesto(r.minuti)], ['Atleti', String(r.atleti)], ['Codice', r.codice]);
-    const apertura = `Ciao ${r.nome}, l'allenamento del voucher per ${r.per} è fissato. Qui trovi il biglietto aggiornato, anche in allegato.`;
+    const apertura = `Ciao ${r.nome}, l'allenamento del voucher per ${r.per} è fissato. Qui trovi il biglietto aggiornato, allegato anche in PDF.`;
     const chiusura = 'Se qualcosa non torna o devi cambiare orario, rispondi a questa email.';
 
     const html = `
@@ -265,7 +312,7 @@ async function conferma(req: Request, id: string) {
         subject: `Appuntamento confermato: personal con ${coach} per ${r.per}`,
         html,
         text: [apertura, '', ...righe.map(([k, v]) => `${k}: ${v}`), '', chiusura, '', 'I Follow Beach Volley'].join('\n'),
-        attachments: [allegato(r, png)],
+        attachments: allegati(r, voucher),
     });
     if (!res.ok) {
         console.error('Resend', res.status, await res.text());
@@ -293,9 +340,9 @@ Deno.serve(async (req) => {
     }
 
     // Se il disegno non riesce l'email parte lo stesso, con tutti i dati
-    let png: Uint8Array | null = null;
+    let voucher: { pdf: Uint8Array; png: Uint8Array } | null = null;
     try {
-        png = await immagine(r);
+        voucher = await biglietto(r);
     } catch (e) {
         console.error('Immagine del voucher', e);
     }
@@ -322,8 +369,8 @@ Deno.serve(async (req) => {
     const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#191022">
   <h1 style="margin:0 0 6px;font-size:24px">Nuovo voucher: ${esc(durata)}, ${esc(coach)}, per ${esc(r.per)}</h1>
-  <p style="margin:0 0 18px;font-size:15px;line-height:1.5"><b>Da attivare:</b> ${esc(r.nome)} deve ancora pagare. Dopo il pagamento apri Gestione voucher, segnalo come pagato e manda l'immagine allegata. Da lì inserirai anche data, ora e sede.</p>
-  ${png ? `<img src="cid:voucher" alt="Voucher ${esc(r.codice)}" width="600" style="display:block;width:100%;height:auto;border:0" />` : '<p style="margin:0;padding:14px 16px;background:#fff3c4;border-radius:12px;font-size:14px">L\'immagine del voucher non è stata generata: i dati qui sotto sono completi.</p>'}
+  <p style="margin:0 0 18px;font-size:15px;line-height:1.5"><b>Da attivare:</b> ${esc(r.nome)} deve ancora pagare. Dopo il pagamento apri Gestione voucher, segnalo come pagato e manda il PDF allegato. Da lì inserirai anche data, ora e sede.</p>
+  ${voucher ? `<img src="cid:voucher" alt="Voucher ${esc(r.codice)}" width="600" style="display:block;width:100%;height:auto;border:0" />` : '<p style="margin:0;padding:14px 16px;background:#fff3c4;border-radius:12px;font-size:14px">Il PDF del voucher non è stato generato: i dati qui sotto sono completi.</p>'}
   <table style="width:100%;border-collapse:collapse;background:#f7f6f8;border-radius:16px;margin-top:18px">
     ${righe.map(([k, v]) => `<tr><td style="padding:9px 16px;font-size:14px;color:#6b7280;width:100px;vertical-align:top">${k}</td><td style="padding:9px 16px;font-size:15px;font-weight:bold">${esc(v)}</td></tr>`).join('')}
   </table>
@@ -349,7 +396,7 @@ Deno.serve(async (req) => {
         subject: `Voucher ${r.codice}: ${durata}, da ${r.nome} per ${r.per}`,
         html,
         text,
-        ...(png ? { attachments: [allegato(r, png)] } : {}),
+        ...(voucher ? { attachments: allegati(r, voucher) } : {}),
     });
 
     if (!res.ok) {

@@ -4,7 +4,7 @@
 // La versione delle librerie è fissata: aggiornarla di proposito, non lasciarla flottare.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, dataOra, esc } from './config.js';
-import { voucherSvg, durataTesto, giornoTesto } from '../voucher-grafica.js?v=2026-12-23';
+import { voucherSvg, voucherPdf, durataTesto, giornoTesto } from '../voucher-grafica.js?v=2026-12-23';
 
 const RESVG = 'https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2';
 const { sedi: SEDI } = window.PERSONAL_JAMES;
@@ -156,8 +156,8 @@ $('lista').addEventListener('click', (ev) => {
     if (b) apri(voucher.find((v) => v.id === b.dataset.id));
 });
 
-// ─── Biglietto in PNG ─────────────────────────────────────────────────────
-// Stesso motore dell'email, così l'immagine è identica. Si carica solo quando serve.
+// ─── Biglietto in PDF ─────────────────────────────────────────────────────
+// Stesso motore dell'email, così il biglietto è identico. Si carica solo quando serve.
 let motore = null;
 const scarica = async (url) => {
     const res = await fetch(url);
@@ -184,13 +184,15 @@ const dataUri = (blob) => new Promise((ok, no) => {
 
 async function scaricaBiglietto(v) {
     const [{ Resvg, font }, volto] = await Promise.all([prepara(), scarica(foto(v)).then((r) => r.blob()).then(dataUri)]);
-    const png = new Resvg(voucherSvg({ ...v, foto: volto }), {
+    const disegno = new Resvg(voucherSvg({ ...v, foto: volto }), {
         fitTo: { mode: 'width', value: 2400 },
+        background: '#fff',
         font: { fontBuffers: font, defaultFontFamily: 'Lexend' },
-    }).render().asPng();
+    }).render();
+    const pdf = await voucherPdf(disegno.pixels, disegno.width, disegno.height);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
-    a.download = `voucher-${v.codice}.png`;
+    a.href = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+    a.download = `voucher-${v.codice}.pdf`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
@@ -269,7 +271,7 @@ function scheda(v) {
         <div class="grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] gap-6 lg:gap-x-8 p-5 sm:p-8">
             <div class="min-w-0">
                 <div id="biglietto"></div>
-                <button type="button" data-scarica class="${secondario} mt-4 w-full"><span class="material-symbols-outlined text-xl" aria-hidden="true">download</span>Scarica il biglietto</button>
+                <button type="button" data-scarica class="${secondario} mt-4 w-full"><span class="material-symbols-outlined text-xl" aria-hidden="true">download</span>Scarica il biglietto in PDF</button>
             </div>
             <div class="min-w-0 space-y-5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
                 <p data-esito role="status" class="hidden"></p>
@@ -417,9 +419,9 @@ dialog.addEventListener('click', (ev) => {
     } else if ('invia' in btn.dataset) {
         esegui(btn, 'Invio in corso…', invia);
     } else if ('scarica' in btn.dataset) {
-        esegui(btn, 'Preparo l\'immagine…', () => scaricaBiglietto(aperto).catch((e) => {
+        esegui(btn, 'Preparo il PDF…', () => scaricaBiglietto(aperto).catch((e) => {
             console.error(e);
-            throw new Error('Non è stato possibile preparare l\'immagine. Controlla la connessione e riprova.');
+            throw new Error('Non è stato possibile preparare il PDF. Controlla la connessione e riprova.');
         }));
     }
 });
