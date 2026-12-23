@@ -54,6 +54,11 @@ function aCapo(testo, perRiga, righe) {
     return tagliate;
 }
 
+// Volto del coach. Le immagini restano in cache un anno: se cambi una foto, cambia la versione qui
+function voltoCoach(id) {
+    return `staff-mini/volti/${encodeURIComponent(id)}.jpg?v=2026-12-23`;
+}
+
 // Minuti in ore, come si dicono: 60 → "1 ora", 90 → "1,5 ore"
 function durataTesto(minuti) {
     const ore = Math.round(minuti / 6) / 10;
@@ -220,7 +225,7 @@ function prepara() {
 // Volto del coach dal sito; se manca il voucher si disegna senza foto
 async function volto(coach: unknown) {
     try {
-        return `data:image/jpeg;base64,${encodeBase64(await scarica(`${SITO}/staff-mini/volti/${encodeURIComponent(String(coach))}.jpg`))}`;
+        return `data:image/jpeg;base64,${encodeBase64(await scarica(`${SITO}/${voltoCoach(String(coach))}`))}`;
     } catch (e) {
         console.error('Foto del coach', e);
         return '';

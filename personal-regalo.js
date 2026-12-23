@@ -3,13 +3,12 @@
 // Il voucher va alla funzione crea_voucher() su Supabase (supabase/voucher.sql), che calcola il valore,
 // genera il codice e fa partire l'email a IFB. Sul sito non si paga: il voucher si attiva dopo il pagamento.
 import { rpc, esc } from './tornei/config.js';
-import { voucherSvg } from './voucher-grafica.js?v=2026-12-23';
+import { voucherSvg, voltoCoach as foto } from './voucher-grafica.js?v=2026-12-23b';
 
 const { ifb: IFB, james: JAMES } = window.PERSONAL_JAMES;
 // Tutti gli allenatori, ognuno con il listino del suo tipo di personal
 const COACH = [IFB, JAMES].flatMap((listino) => Object.entries(listino.allenatori).map(([id, nome]) => ({ id, nome, listino })));
 const coachDi = (id) => COACH.find((c) => c.id === id) || COACH[0];
-const foto = (id) => `staff-mini/volti/${id}.jpg`;
 const WA = '393494633610';
 const dialog = document.getElementById('regalo-dialog');
 const valoreDi = (listino, sessioni, atleti) => listino.prezzi[atleti] * atleti * sessioni;
